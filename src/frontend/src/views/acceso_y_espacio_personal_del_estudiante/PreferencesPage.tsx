@@ -58,6 +58,7 @@ export default function PreferencesPage() {
       setTheme(updated.theme);
       setLanguage(updated.language);
       setNoteFormat(updated.note_format);
+      window.dispatchEvent(new CustomEvent('kosmo:theme-updated', { detail: updated.theme }));
       setMessageKind('success');
       setMessage('Preferencias guardadas correctamente');
     } catch (error) {
@@ -68,7 +69,7 @@ export default function PreferencesPage() {
       }
       setMessageKind('error');
       if (status === 422) {
-        setMessage(errorMessage(error, 'Valor no válido'));
+        setMessage(errorMessage(error, 'El valor no es válido'));
       } else {
         setMessage(errorMessage(error, 'No se pudieron guardar las preferencias'));
       }
@@ -126,7 +127,7 @@ export default function PreferencesPage() {
                 )}
                 <select
                   id="pref-tema"
-                  data-testid="pref-tema"
+                  data-testid="preferences-theme"
                   name="theme"
                   value={theme}
                   onChange={(event) => setTheme(event.target.value)}

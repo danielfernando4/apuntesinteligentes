@@ -17,6 +17,8 @@ const BASE = '/acceso_y_espacio_personal_del_estudiante';
 const sessionStudent = {
   student_id: '11111111-1111-1111-1111-111111111111',
   email: 'estudiante1@example.com',
+  username: 'estudiante_uno',
+  academic_unit: 'secundaria',
   full_name: 'Ana García',
   user_type: 'estudiante',
   expires_at: '2030-01-01T00:00:00Z',
@@ -25,6 +27,8 @@ const sessionStudent = {
 const spaceSummary = {
   student_id: sessionStudent.student_id,
   email: sessionStudent.email,
+  username: sessionStudent.username,
+  academic_unit: sessionStudent.academic_unit,
   full_name: sessionStudent.full_name,
   user_type: 'estudiante',
   preferences: { theme: 'claro', language: 'es', note_format: 'markdown' },
@@ -37,6 +41,8 @@ const spaceSummary = {
 const profile = {
   id: sessionStudent.student_id,
   email: sessionStudent.email,
+  username: sessionStudent.username,
+  academic_unit: sessionStudent.academic_unit,
   full_name: sessionStudent.full_name,
   user_type: 'estudiante',
   created_at: '2026-01-01T00:00:00Z',
@@ -65,7 +71,7 @@ beforeEach(() => {
 });
 
 describe('authentication flows', () => {
-  it('test_ui_req_01_register_flow', async () => {
+  it('test_ui_req_01_register_flow_success', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
       if (path === `${BASE}/auth/sesion`) {
@@ -87,23 +93,31 @@ describe('authentication flows', () => {
     });
 
     renderAt('/registro');
-    expect(screen.getByTestId('registro-email')).toBeInTheDocument();
-    expect(screen.getByTestId('registro-password')).toBeInTheDocument();
-    expect(screen.getByTestId('registro-nombre')).toBeInTheDocument();
+    expect(screen.getByTestId('register-email')).toBeInTheDocument();
+    expect(screen.getByTestId('register-username')).toBeInTheDocument();
+    expect(screen.getByTestId('register-password')).toBeInTheDocument();
+    expect(screen.getByTestId('register-academic-unit')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Correo electrónico'), 'estudiante1@example.com');
+    await user.type(screen.getByLabelText('Nombre de usuario'), 'estudiante_uno');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
-    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+    await user.selectOptions(screen.getByTestId('register-academic-unit'), 'secundaria');
+    await user.click(screen.getByRole('button', { name: 'Registrarse' }));
 
-    expect(await screen.findByTestId('espacio-personal-titulo')).toBeInTheDocument();
+    expect(await screen.findByTestId('login-identifier')).toBeInTheDocument();
     const registerCall = vi.mocked(apiRequest).mock.calls.find(([path]) => path === `${BASE}/auth/register`);
     expect(registerCall).toBeTruthy();
     expect(registerCall?.[1]?.method).toBe('POST');
     const body = JSON.parse(String(registerCall?.[1]?.body));
-    expect(body).toEqual({ email: 'estudiante1@example.com', password: 'ClaveSegura123' });
+    expect(body).toEqual({
+      email: 'estudiante1@example.com',
+      username: 'estudiante_uno',
+      password: 'ClaveSegura123',
+      academic_unit: 'secundaria',
+    });
   });
 
-  it('test_ui_req_01_register_duplicate_email_error', async () => {
+  it('test_ui_req_01_register_flow_duplicate_email_error', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string) => {
       if (path === `${BASE}/auth/sesion`) {
@@ -117,10 +131,32 @@ describe('authentication flows', () => {
 
     renderAt('/registro');
     await user.type(screen.getByLabelText('Correo electrónico'), 'duplicado@example.com');
+    await user.type(screen.getByLabelText('Nombre de usuario'), 'usuario_duplicado');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
-    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+    await user.click(screen.getByRole('button', { name: 'Registrarse' }));
 
     expect(await screen.findByText('El correo ya está en uso')).toBeInTheDocument();
+  });
+
+  it('test_ui_req_01_register_duplicate_username_error', async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiRequest).mockImplementation(async (path: string) => {
+      if (path === `${BASE}/auth/sesion`) {
+        return mockEmptySession();
+      }
+      if (path === `${BASE}/auth/register`) {
+        throw apiError(409, 'El nombre de usuario ya está en uso');
+      }
+      throw new Error(`Unexpected call ${path}`);
+    });
+
+    renderAt('/registro');
+    await user.type(screen.getByLabelText('Correo electrónico'), 'nuevo@example.com');
+    await user.type(screen.getByLabelText('Nombre de usuario'), 'estudiante_uno');
+    await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
+    await user.click(screen.getByRole('button', { name: 'Registrarse' }));
+
+    expect(await screen.findByText('El nombre de usuario ya está en uso')).toBeInTheDocument();
   });
 
   it('test_ui_req_01_register_client_validation', async () => {
@@ -128,12 +164,26 @@ describe('authentication flows', () => {
     vi.mocked(apiRequest).mockImplementation(async () => mockEmptySession());
     renderAt('/registro');
     await user.type(screen.getByLabelText('Correo electrónico'), 'correo-malo');
-    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
-    expect(await screen.findByTestId('registro-mensaje')).toHaveTextContent('El correo no es válido');
+    await user.type(screen.getByLabelText('Nombre de usuario'), 'ab');
+    await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
+    await user.click(screen.getByRole('button', { name: 'Registrarse' }));
+    expect(await screen.findByTestId('register-error')).toHaveTextContent('El correo no es válido');
     expect(vi.mocked(apiRequest).mock.calls.some(([path]) => path === `${BASE}/auth/register`)).toBe(false);
   });
 
-  it('test_ui_req_02_login_flow', async () => {
+  it('test_ui_req_01_register_invalid_username', async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiRequest).mockImplementation(async () => mockEmptySession());
+    renderAt('/registro');
+    await user.type(screen.getByLabelText('Correo electrónico'), 'valido@example.com');
+    await user.type(screen.getByLabelText('Nombre de usuario'), 'ab');
+    await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
+    await user.click(screen.getByRole('button', { name: 'Registrarse' }));
+    expect(await screen.findByTestId('register-error')).toHaveTextContent('El nombre de usuario no es válido');
+    expect(vi.mocked(apiRequest).mock.calls.some(([path]) => path === `${BASE}/auth/register`)).toBe(false);
+  });
+
+  it('test_ui_req_02_login_flow_success', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string) => {
       if (path === `${BASE}/auth/sesion`) {
@@ -152,7 +202,7 @@ describe('authentication flows', () => {
     });
 
     renderAt('/login');
-    await user.type(screen.getByLabelText('Correo electrónico'), 'estudiante1@example.com');
+    await user.type(screen.getByLabelText('Correo electrónico o nombre de usuario'), 'estudiante1@example.com');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
 
@@ -163,20 +213,51 @@ describe('authentication flows', () => {
     );
   });
 
-  it('test_ui_req_02_login_invalid_credentials', async () => {
+  it('test_ui_req_02_login_with_username', async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
+      if (path === `${BASE}/auth/sesion`) {
+        return mockEmptySession();
+      }
+      if (path === `${BASE}/auth/login`) {
+        return sessionStudent;
+      }
+      if (path === `${BASE}/espacio`) {
+        return spaceSummary;
+      }
+      if (path === `${BASE}/perfil`) {
+        return profile;
+      }
+      throw new Error(`Unexpected call ${path} ${options?.method || 'GET'}`);
+    });
+
+    renderAt('/login');
+    await user.type(screen.getByTestId('login-identifier'), 'estudiante_uno');
+    await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
+    await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
+
+    expect(await screen.findByTestId('espacio-personal-titulo')).toBeInTheDocument();
+    const loginCall = vi.mocked(apiRequest).mock.calls.find(([path]) => path === `${BASE}/auth/login`);
+    expect(JSON.parse(String(loginCall?.[1]?.body))).toEqual({
+      identifier: 'estudiante_uno',
+      password: 'ClaveSegura123',
+    });
+  });
+
+  it('test_ui_req_02_login_flow_invalid_credentials_error', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string) => {
       if (path === `${BASE}/auth/sesion`) {
         return mockEmptySession();
       }
       if (path === `${BASE}/auth/login`) {
-        throw apiError(401, 'Credenciales no válidas');
+        throw apiError(401, 'Las credenciales no son válidas');
       }
       throw new Error(`Unexpected call ${path}`);
     });
 
     renderAt('/login');
-    await user.type(screen.getByLabelText('Correo electrónico'), 'malo@example.com');
+    await user.type(screen.getByLabelText('Correo electrónico o nombre de usuario'), 'malo@example.com');
     await user.type(screen.getByLabelText('Contraseña'), 'Incorrecta123');
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
 
@@ -188,10 +269,10 @@ describe('authentication flows', () => {
     vi.mocked(apiRequest).mockImplementation(async () => mockEmptySession());
     renderAt('/login');
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
-    expect(await screen.findByText('Correo y contraseña son obligatorios')).toBeInTheDocument();
+    expect(await screen.findByText('El identificador y la contraseña son obligatorios')).toBeInTheDocument();
   });
 
-  it('test_ui_req_03_logout_flow', async () => {
+  it('test_ui_req_03_logout_flow_redirects_to_login', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string) => {
       if (path === `${BASE}/auth/sesion`) {
@@ -213,7 +294,7 @@ describe('authentication flows', () => {
     expect(await screen.findByTestId('espacio-personal-titulo')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
 
-    expect(await screen.findByTestId('login-email')).toBeInTheDocument();
+    expect(await screen.findByTestId('login-identifier')).toBeInTheDocument();
     expect(apiRequest).toHaveBeenCalledWith(`${BASE}/auth/logout`, expect.objectContaining({ method: 'POST' }));
   });
 
@@ -226,11 +307,11 @@ describe('authentication flows', () => {
     });
 
     renderAt('/espacio-personal');
-    expect(await screen.findByTestId('login-email')).toBeInTheDocument();
+    expect(await screen.findByTestId('login-identifier')).toBeInTheDocument();
     expect(await screen.findByText('Debes iniciar sesión nuevamente')).toBeInTheDocument();
   });
 
-  it('test_ui_req_08_login_logout_flow', async () => {
+  it('test_ui_req_08_auth_context_identity_flow', async () => {
     const user = userEvent.setup();
     let authenticated = false;
     vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
@@ -259,13 +340,13 @@ describe('authentication flows', () => {
     });
 
     renderAt('/login');
-    await user.type(screen.getByLabelText('Correo electrónico'), 'estudiante1@example.com');
+    await user.type(screen.getByLabelText('Correo electrónico o nombre de usuario'), 'estudiante1@example.com');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
     expect(await screen.findByTestId('espacio-personal-titulo')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
-    expect(await screen.findByTestId('login-email')).toBeInTheDocument();
+    expect(await screen.findByTestId('login-identifier')).toBeInTheDocument();
     await waitFor(() => {
       expect(apiRequest).toHaveBeenCalledWith(`${BASE}/auth/logout`, expect.objectContaining({ method: 'POST' }));
     });

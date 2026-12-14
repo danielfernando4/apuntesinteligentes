@@ -19,6 +19,8 @@ class Student(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(sa.String(254), unique=True, index=True, nullable=False)
+    username: Mapped[str] = mapped_column(sa.String(30), unique=True, index=True, nullable=False)
+    academic_unit: Mapped[str] = mapped_column(sa.String(50), nullable=False)
     full_name: Mapped[str] = mapped_column(sa.String(200), nullable=False, default="")
     password_hash: Mapped[str] = mapped_column(sa.String(255), nullable=False)
     user_type: Mapped[str] = mapped_column(sa.String(20), nullable=False, default="estudiante")

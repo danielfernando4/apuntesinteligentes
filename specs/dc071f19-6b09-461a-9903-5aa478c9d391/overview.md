@@ -4,18 +4,18 @@
 Los estudiantes de secundaria, bachillerato y universidad gestionan sus apuntes académicos en múltiples lugares dispersos (cuadernos, documentos sueltos, aplicaciones genéricas) sin un espacio propio que garantice la privacidad de su contenido y la separación de sus datos respecto a otros usuarios. Sin una identidad personal establecida, no es posible asociar materias, subdivisiones y apuntes a un estudiante concreto ni asegurar que cada persona acceda únicamente a su propia información académica. Este módulo resuelve la ausencia de un punto de entrada seguro y de un espacio privado de trabajo que sirva de base para el resto de capacidades de ApuntesInteligentes.
 
 ## 2. Objetivo
-Establecer la identidad del estudiante mediante registro, inicio y cierre de sesión, y habilitar su espacio privado de trabajo donde gestiona su perfil y preferencias básicas. El valor de negocio es garantizar que cada estudiante disponga de un área personal aislada y privada, condición indispensable para que las materias, apuntes y funcionalidades de IA posteriores operen sobre datos correctamente atribuidos y protegidos por usuario.
+Establecer la identidad del estudiante mediante registro con correo electrónico, nombre de usuario único, contraseña y unidad académica, e inicio de sesión con correo o nombre de usuario, y habilitar su espacio privado de trabajo donde gestiona su perfil y preferencias básicas, incluida la selección y persistencia del tema visual claro u oscuro. El valor de negocio es garantizar que cada estudiante disponga de un área personal aislada y privada, condición indispensable para que las materias, apuntes y funcionalidades de IA posteriores operen sobre datos correctamente atribuidos y protegidos por usuario.
 
 ## 3. Usuarios Involucrados
 - **Estudiante**: Único tipo de cuenta del sistema. Interactúa con este módulo para crear su cuenta, autenticarse, acceder a su espacio privado de apuntes, mantener actualizados sus datos de perfil y preferencias básicas, y cerrar sesión de forma segura desde cualquier dispositivo.
 
 ## 4. Alcance
 ### Incluye
-- Registro de estudiante con correo electrónico y contraseña, creando una cuenta personal.
-- Inicio de sesión con correo y contraseña para acceder al espacio privado.
+- Registro de estudiante con correo electrónico, nombre de usuario único, contraseña y unidad académica, creando una cuenta personal.
+- Inicio de sesión con correo o nombre de usuario y contraseña para acceder al espacio privado.
 - Cierre de sesión seguro desde cualquier dispositivo.
 - Gestión del perfil del estudiante: consulta y actualización de sus datos personales básicos.
-- Gestión de preferencias básicas de uso del estudiante.
+- Gestión de preferencias básicas de uso del estudiante, incluida la selección y persistencia del tema visual claro u oscuro.
 - Aislamiento y privacidad del espacio personal: cada estudiante accede únicamente a su propia información.
 - Base de identidad y sesión sobre la que se asocian y aíslan las materias, subdivisiones y apuntes de cada usuario.
 

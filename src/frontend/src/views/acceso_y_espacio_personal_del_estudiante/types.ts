@@ -1,8 +1,13 @@
 export const MODULE_API = '/acceso_y_espacio_personal_del_estudiante';
 
+export const ACADEMIC_UNITS = ['primaria', 'secundaria', 'universidad'] as const;
+export type AcademicUnit = (typeof ACADEMIC_UNITS)[number];
+
 export interface StudentProfile {
   id: string;
   email: string;
+  username: string;
+  academic_unit: string;
   full_name: string;
   user_type: string;
   created_at: string;
@@ -11,6 +16,8 @@ export interface StudentProfile {
 export interface SessionStudent {
   student_id: string;
   email: string;
+  username: string;
+  academic_unit: string;
   full_name: string;
   user_type: string;
   expires_at: string;
@@ -25,6 +32,8 @@ export interface Preferences {
 export interface SpaceSummary {
   student_id: string;
   email: string;
+  username: string;
+  academic_unit: string;
   full_name: string;
   user_type: string;
   preferences: Preferences;

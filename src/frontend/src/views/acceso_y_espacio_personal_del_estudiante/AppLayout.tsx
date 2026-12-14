@@ -1,8 +1,9 @@
 import React from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BookOpen, GraduationCap, Home, LogOut, Settings, UserRound } from 'lucide-react';
+import { apiRequest } from '@/api/client';
 import { useAuth } from './AuthContext';
-import { errorMessage } from './types';
+import { errorMessage, MODULE_API, Preferences } from './types';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   [
@@ -13,8 +14,45 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 export default function AppLayout() {
   const { student, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [loggingOut, setLoggingOut] = React.useState(false);
   const [logoutError, setLogoutError] = React.useState('');
+  const [theme, setTheme] = React.useState<'claro' | 'oscuro'>('claro');
+
+  React.useEffect(() => {
+    let active = true;
+    const loadTheme = async () => {
+      try {
+        const prefs = await apiRequest<Preferences>(`${MODULE_API}/preferencias`);
+        if (active && (prefs.theme === 'oscuro' || prefs.theme === 'claro')) {
+          setTheme(prefs.theme);
+        }
+      } catch {
+        // Preferences are optional for rendering the layout.
+      }
+    };
+    if (student) {
+      void loadTheme();
+    }
+    return () => {
+      active = false;
+    };
+  }, [student, location.pathname]);
+
+  React.useEffect(() => {
+    const handleThemeUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      if (detail === 'oscuro' || detail === 'claro') {
+        setTheme(detail);
+      }
+    };
+    window.addEventListener('kosmo:theme-updated', handleThemeUpdated);
+    return () => {
+      window.removeEventListener('kosmo:theme-updated', handleThemeUpdated);
+    };
+  }, []);
+
+  const dark = theme === 'oscuro';
 
   const handleLogout = async () => {
     if (loggingOut) {
@@ -33,8 +71,12 @@ export default function AppLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
+    <div data-theme={theme} className={`min-h-screen ${dark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
+      <header
+        className={`sticky top-0 z-10 border-b backdrop-blur ${
+          dark ? 'border-slate-800 bg-slate-900/90' : 'border-slate-200 bg-white/90'
+        }`}
+      >
         <div className="mx-auto max-w-5xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">

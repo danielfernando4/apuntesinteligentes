@@ -9,8 +9,8 @@
 - Estructura Académica: Materias y Subdivisiones: ['dc071f19-6b09-461a-9903-5aa478c9d391']
 - Apuntes: Creación, Edición y Consulta: ['9bd46a14-40a2-41ef-9c65-2f1dab3aa1fd', 'dc071f19-6b09-461a-9903-5aa478c9d391']
 - Configuración de IA: API Key de DeepSeek y Selección de Modelo: ['dc071f19-6b09-461a-9903-5aa478c9d391']
-- Resúmenes y Mejora de Apuntes con IA: ['3d68a167-0e8c-47b4-a195-b9c1d05b91a2', 'dc071f19-6b09-461a-9903-5aa478c9d391', '2e488173-0547-4568-aa9e-2210b23c9997']
-- Autoevaluación con IA: ['3d68a167-0e8c-47b4-a195-b9c1d05b91a2', 'dc071f19-6b09-461a-9903-5aa478c9d391', '2e488173-0547-4568-aa9e-2210b23c9997']
+- Resúmenes y Mejora de Apuntes con IA: ['3d68a167-0e8c-47b4-a195-b9c1d05b91a2', '2e488173-0547-4568-aa9e-2210b23c9997', 'dc071f19-6b09-461a-9903-5aa478c9d391']
+- Autoevaluación con IA: ['3d68a167-0e8c-47b4-a195-b9c1d05b91a2', '2e488173-0547-4568-aa9e-2210b23c9997', 'dc071f19-6b09-461a-9903-5aa478c9d391']
 
 ## Alcance por generación
 Cada run implementa UNA área funcional (spec) (ver specs/dc071f19-6b09-461a-9903-5aa478c9d391/requirements.md) dentro de src/,

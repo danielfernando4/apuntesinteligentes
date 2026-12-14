@@ -43,10 +43,12 @@ def update_profile(
     db: OrmSession = Depends(get_db),
 ):
     student, _ = current
+    require_self(payload.student_id or student.id, student)
     return services.update_profile(db, student, payload)
 
 
 @router.get("/preferencias", response_model=schemas.PreferencesOut)
+@router.get("/preferences", response_model=schemas.PreferencesOut, include_in_schema=False)
 def get_preferences(
     current: tuple[Student, object] = Depends(get_current_auth),
     db: OrmSession = Depends(get_db),
@@ -58,13 +60,32 @@ def get_preferences(
     return prefs
 
 
+@router.get("/preferencias/{student_id}", response_model=schemas.PreferencesOut)
+def get_preferences_by_id(
+    student_id: str,
+    current: tuple[Student, object] = Depends(get_current_auth),
+    db: OrmSession = Depends(get_db),
+):
+    student, _ = current
+    require_self(student_id, student)
+    found = db.get(Student, UUID(str(student_id)))
+    if found is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Preferencias no encontradas")
+    prefs = db.get(services.StudentPreferences, found.id)
+    if prefs is None:
+        return schemas.PreferencesOut(theme="claro", language="es", note_format="markdown")
+    return prefs
+
+
 @router.patch("/preferencias", response_model=schemas.PreferencesOut)
+@router.patch("/preferences", response_model=schemas.PreferencesOut, include_in_schema=False)
 def update_preferences(
     payload: schemas.PreferencesUpdateRequest,
     current: tuple[Student, object] = Depends(get_current_auth),
     db: OrmSession = Depends(get_db),
 ):
     student, _ = current
+    require_self(payload.student_id or student.id, student)
     return services.update_preferences(db, student.id, payload)
 
 
@@ -85,4 +106,7 @@ def get_space_by_id(
 ):
     student, _ = current
     require_self(student_id, student)
-    return services.build_space_summary(db, student)
+    found = db.get(Student, UUID(str(student_id)))
+    if found is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recurso no encontrado")
+    return services.build_space_summary(db, found)

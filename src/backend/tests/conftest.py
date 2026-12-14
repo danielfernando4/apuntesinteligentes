@@ -69,10 +69,31 @@ def db_session():
         db.close()
 
 
+def _derive_username(email: str) -> str:
+    import re
+
+    local = email.split("@", 1)[0].lower()
+    candidate = re.sub(r"[^a-z0-9_]", "_", local)
+    if len(candidate) < 3:
+        candidate = f"user_{candidate}"
+    return candidate[:30]
+
+
 @pytest.fixture()
 def register_student(client):
-    def _register(email: str, password: str = "ClaveSegura123", full_name: str | None = None):
-        body = {"email": email, "password": password}
+    def _register(
+        email: str,
+        password: str = "ClaveSegura123",
+        full_name: str | None = None,
+        username: str | None = None,
+        academic_unit: str = "secundaria",
+    ):
+        body = {
+            "email": email,
+            "username": username or _derive_username(email),
+            "password": password,
+            "academic_unit": academic_unit,
+        }
         if full_name is not None:
             body["full_name"] = full_name
         response = client.post(f"{API}/auth/register", json=body)
@@ -82,8 +103,8 @@ def register_student(client):
     return _register
 
 
-def login_client(client, email: str, password: str = "ClaveSegura123"):
-    response = client.post(f"{API}/auth/login", json={"email": email, "password": password})
+def login_client(client, identifier: str, password: str = "ClaveSegura123"):
+    response = client.post(f"{API}/auth/login", json={"identifier": identifier, "password": password})
     assert response.status_code == 200, response.text
     return response
 

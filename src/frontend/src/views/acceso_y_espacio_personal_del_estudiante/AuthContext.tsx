@@ -1,12 +1,18 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '@/api/client';
-import { MODULE_API, SessionStudent } from './types';
+import { MODULE_API, SessionStudent, StudentProfile } from './types';
 
 interface AuthContextValue {
   student: SessionStudent | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<SessionStudent>;
-  register: (email: string, password: string, fullName?: string) => Promise<SessionStudent>;
+  login: (identifier: string, password: string) => Promise<SessionStudent>;
+  register: (
+    email: string,
+    username: string,
+    password: string,
+    academicUnit: string,
+    fullName?: string,
+  ) => Promise<StudentProfile>;
   logout: () => Promise<void>;
   refresh: () => Promise<SessionStudent | null>;
 }
@@ -61,31 +67,37 @@ export function AuthProvider({ children }: AuthProviderProps) {
     };
   }, []);
 
-  const login = useCallback(async (email: string, password: string): Promise<SessionStudent> => {
+  const login = useCallback(async (identifier: string, password: string): Promise<SessionStudent> => {
     const session = await apiRequest<SessionStudent>(`${MODULE_API}/auth/login`, {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ identifier, password }),
     });
     setStudent(session);
     return session;
   }, []);
 
   const register = useCallback(
-    async (email: string, password: string, fullName?: string): Promise<SessionStudent> => {
-      const body: Record<string, string> = { email, password };
+    async (
+      email: string,
+      username: string,
+      password: string,
+      academicUnit: string,
+      fullName?: string,
+    ): Promise<StudentProfile> => {
+      const body: Record<string, string> = {
+        email,
+        username,
+        password,
+        academic_unit: academicUnit,
+      };
       if (fullName && fullName.trim()) {
         body.full_name = fullName.trim();
       }
-      await apiRequest(`${MODULE_API}/auth/register`, {
+      const created = await apiRequest<StudentProfile>(`${MODULE_API}/auth/register`, {
         method: 'POST',
         body: JSON.stringify(body),
       });
-      const session = await apiRequest<SessionStudent>(`${MODULE_API}/auth/login`, {
-        method: 'POST',
-        body: JSON.stringify({ email, password }),
-      });
-      setStudent(session);
-      return session;
+      return created;
     },
     [],
   );

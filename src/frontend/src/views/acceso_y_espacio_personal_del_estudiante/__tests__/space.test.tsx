@@ -17,6 +17,8 @@ const BASE = '/acceso_y_espacio_personal_del_estudiante';
 const sessionStudent = {
   student_id: '11111111-1111-1111-1111-111111111111',
   email: 'estudiante1@example.com',
+  username: 'estudiante_uno',
+  academic_unit: 'secundaria',
   full_name: 'Ana García',
   user_type: 'estudiante',
   expires_at: '2030-01-01T00:00:00Z',
@@ -25,6 +27,8 @@ const sessionStudent = {
 const profile = {
   id: sessionStudent.student_id,
   email: sessionStudent.email,
+  username: sessionStudent.username,
+  academic_unit: sessionStudent.academic_unit,
   full_name: 'Ana García',
   user_type: 'estudiante',
   created_at: '2026-01-01T00:00:00Z',
@@ -33,6 +37,8 @@ const profile = {
 const spaceSummary = {
   student_id: sessionStudent.student_id,
   email: sessionStudent.email,
+  username: sessionStudent.username,
+  academic_unit: sessionStudent.academic_unit,
   full_name: sessionStudent.full_name,
   user_type: 'estudiante',
   preferences: { theme: 'claro', language: 'es', note_format: 'markdown' },
@@ -61,7 +67,7 @@ beforeEach(() => {
 });
 
 describe('profile, preferences and space flows', () => {
-  it('test_ui_req_04_profile_view_flow', async () => {
+  it('test_ui_req_04_profile_view_displays_own_data', async () => {
     vi.mocked(apiRequest).mockImplementation(async (path: string) => {
       if (path === `${BASE}/auth/sesion`) {
         return sessionStudent;
@@ -73,9 +79,10 @@ describe('profile, preferences and space flows', () => {
     });
 
     renderAt('/espacio-personal/perfil');
-    expect(await screen.findByTestId('perfil-email')).toHaveValue('estudiante1@example.com');
-    expect(screen.getByTestId('perfil-nombre')).toHaveValue('Ana');
-    expect(screen.getByTestId('perfil-apellidos')).toHaveValue('García');
+    expect(await screen.findByTestId('profile-email')).toHaveValue('estudiante1@example.com');
+    expect(screen.getByTestId('profile-username')).toHaveValue('estudiante_uno');
+    expect(screen.getByTestId('profile-academic-unit')).toHaveValue('secundaria');
+    expect(screen.getByTestId('profile-full-name')).toHaveValue('Ana García');
     expect(screen.getAllByText('estudiante1@example.com').length).toBeGreaterThan(0);
     expect(screen.getByTestId('perfil-correo-visible')).toHaveTextContent('estudiante1@example.com');
     expect(screen.queryByText('password_hash')).not.toBeInTheDocument();
@@ -89,11 +96,11 @@ describe('profile, preferences and space flows', () => {
       throw new Error(`Unexpected call ${path}`);
     });
     renderAt('/espacio-personal/perfil');
-    expect(await screen.findByTestId('login-email')).toBeInTheDocument();
+    expect(await screen.findByTestId('login-identifier')).toBeInTheDocument();
     expect(await screen.findByText('Debes iniciar sesión nuevamente')).toBeInTheDocument();
   });
 
-  it('test_ui_req_05_profile_update_flow', async () => {
+  it('test_ui_req_05_profile_form_flow', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
       const method = (options?.method || 'GET').toUpperCase();
@@ -104,18 +111,20 @@ describe('profile, preferences and space flows', () => {
         return profile;
       }
       if (path === `${BASE}/perfil` && method === 'PATCH') {
-        return { ...profile, full_name: 'Ana García López' };
+        return {
+          ...profile,
+          full_name: 'Estudiante Uno Actualizado',
+          academic_unit: 'universidad',
+        };
       }
       throw new Error(`Unexpected call ${method} ${path}`);
     });
 
     renderAt('/espacio-personal/perfil');
-    const nombre = await screen.findByTestId('perfil-nombre');
-    await user.clear(nombre);
-    await user.type(nombre, 'Ana');
-    const apellidos = screen.getByTestId('perfil-apellidos');
-    await user.clear(apellidos);
-    await user.type(apellidos, 'García López');
+    const fullName = await screen.findByTestId('profile-full-name');
+    await user.clear(fullName);
+    await user.type(fullName, 'Estudiante Uno Actualizado');
+    await user.selectOptions(screen.getByTestId('profile-academic-unit'), 'universidad');
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
     expect(await screen.findByText('Perfil actualizado correctamente')).toBeInTheDocument();
@@ -125,9 +134,12 @@ describe('profile, preferences and space flows', () => {
     expect(patchCall).toBeTruthy();
     expect(JSON.parse(String(patchCall?.[1]?.body))).toEqual({
       email: 'estudiante1@example.com',
-      full_name: 'Ana García López',
+      username: 'estudiante_uno',
+      academic_unit: 'universidad',
+      full_name: 'Estudiante Uno Actualizado',
     });
-    expect(screen.getByTestId('perfil-apellidos')).toHaveValue('García López');
+    expect(screen.getByTestId('profile-full-name')).toHaveValue('Estudiante Uno Actualizado');
+    expect(screen.getByTestId('profile-academic-unit')).toHaveValue('universidad');
   });
 
   it('test_ui_req_05_profile_conflict_error', async () => {
@@ -147,7 +159,7 @@ describe('profile, preferences and space flows', () => {
     });
 
     renderAt('/espacio-personal/perfil');
-    const email = await screen.findByTestId('perfil-email');
+    const email = await screen.findByTestId('profile-email');
     await user.clear(email);
     await user.type(email, 'otro@example.com');
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
@@ -156,7 +168,7 @@ describe('profile, preferences and space flows', () => {
     expect(screen.getByTestId('perfil-mensaje')).toBeInTheDocument();
   });
 
-  it('test_ui_req_06_preferences_flow', async () => {
+  it('test_ui_req_06_preferences_theme_flow', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
       const method = (options?.method || 'GET').toUpperCase();
@@ -173,7 +185,7 @@ describe('profile, preferences and space flows', () => {
     });
 
     renderAt('/espacio-personal/preferencias');
-    const tema = await screen.findByTestId('pref-tema');
+    const tema = await screen.findByTestId('preferences-theme');
     await user.selectOptions(tema, 'oscuro');
     await user.selectOptions(screen.getByLabelText('Idioma'), 'es');
     await user.click(screen.getByRole('button', { name: 'Guardar preferencias' }));
@@ -190,6 +202,37 @@ describe('profile, preferences and space flows', () => {
     });
   });
 
+  it('test_ui_req_06_preferences_theme_persists_on_reload', async () => {
+    const user = userEvent.setup();
+    let currentTheme = 'claro';
+    vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
+      const method = (options?.method || 'GET').toUpperCase();
+      if (path === `${BASE}/auth/sesion`) {
+        return sessionStudent;
+      }
+      if (path === `${BASE}/preferencias` && method === 'GET') {
+        return { theme: currentTheme, language: 'es', note_format: 'markdown' };
+      }
+      if (path === `${BASE}/preferencias` && method === 'PATCH') {
+        const body = JSON.parse(String(options?.body));
+        currentTheme = body.theme;
+        return { theme: currentTheme, language: 'es', note_format: 'markdown' };
+      }
+      throw new Error(`Unexpected call ${method} ${path}`);
+    });
+
+    const first = renderAt('/espacio-personal/preferencias');
+    const tema = await screen.findByTestId('preferences-theme');
+    await user.selectOptions(tema, 'oscuro');
+    await user.click(screen.getByRole('button', { name: 'Guardar preferencias' }));
+    expect(await screen.findByText('Preferencias guardadas correctamente')).toBeInTheDocument();
+    first.unmount();
+
+    renderAt('/espacio-personal/preferencias');
+    const reloaded = await screen.findByTestId('preferences-theme');
+    await waitFor(() => expect(reloaded).toHaveValue('oscuro'));
+  });
+
   it('test_ui_req_06_preferences_invalid_value_error', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
@@ -201,19 +244,19 @@ describe('profile, preferences and space flows', () => {
         return { theme: 'claro', language: 'es', note_format: 'markdown' };
       }
       if (path === `${BASE}/preferencias` && method === 'PATCH') {
-        throw apiError(422, 'Valor no válido');
+        throw apiError(422, 'El valor no es válido');
       }
       throw new Error(`Unexpected call ${method} ${path}`);
     });
 
     renderAt('/espacio-personal/preferencias');
-    await screen.findByTestId('pref-tema');
+    await screen.findByTestId('preferences-theme');
     await user.click(screen.getByRole('button', { name: 'Guardar preferencias' }));
-    expect(await screen.findByText('Valor no válido')).toBeInTheDocument();
+    expect(await screen.findByText('El valor no es válido')).toBeInTheDocument();
     expect(screen.getByTestId('pref-guardar')).toBeInTheDocument();
   });
 
-  it('test_ui_req_07_space_isolation_flow', async () => {
+  it('test_ui_req_07_space_view_flow', async () => {
     vi.mocked(apiRequest).mockImplementation(async (path: string) => {
       if (path === `${BASE}/auth/sesion`) {
         return sessionStudent;
@@ -229,6 +272,7 @@ describe('profile, preferences and space flows', () => {
 
     renderAt('/espacio-personal');
     expect(await screen.findByTestId('espacio-personal-titulo')).toBeInTheDocument();
+    expect(await screen.findByTestId('space-header')).toBeInTheDocument();
     expect(await screen.findByTestId('espacio-panel')).toBeInTheDocument();
     expect(screen.getByTestId('espacio-vacio')).toBeInTheDocument();
     expect(screen.getAllByText('estudiante1@example.com').length).toBeGreaterThan(0);
@@ -248,7 +292,7 @@ describe('profile, preferences and space flows', () => {
       throw new Error(`Unexpected call ${path}`);
     });
     renderAt('/espacio-personal');
-    expect(await screen.findByTestId('login-email')).toBeInTheDocument();
+    expect(await screen.findByTestId('login-identifier')).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText('Debes iniciar sesión nuevamente')).toBeInTheDocument();
     });

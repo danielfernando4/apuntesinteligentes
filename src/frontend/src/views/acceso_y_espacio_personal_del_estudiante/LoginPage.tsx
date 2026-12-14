@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, GraduationCap, LockKeyhole, Mail } from 'lucide-react';
+import { AlertCircle, AtSign, CheckCircle2, GraduationCap, LockKeyhole } from 'lucide-react';
 import { useAuth } from './AuthContext';
 import { errorMessage, extractFieldErrors, statusOf } from './types';
 
@@ -8,15 +8,13 @@ interface LocationState {
   message?: string;
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
   const locationMessage = (location.state as LocationState | null)?.message;
 
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState(locationMessage || '');
   const [messageKind, setMessageKind] = useState<'info' | 'error' | 'success'>(locationMessage ? 'info' : 'success');
@@ -26,24 +24,18 @@ export default function LoginPage() {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const errors: Record<string, string> = {};
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail || !password.trim()) {
-      setMessage('Correo y contraseña son obligatorios');
+    const trimmedIdentifier = identifier.trim();
+    if (!trimmedIdentifier || !password.trim()) {
+      setMessage('El identificador y la contraseña son obligatorios');
       setMessageKind('error');
       setFieldErrors(errors);
-      return;
-    }
-    if (!EMAIL_PATTERN.test(trimmedEmail)) {
-      setMessage('El correo no es válido');
-      setMessageKind('error');
-      setFieldErrors({ email: 'El correo no es válido' });
       return;
     }
     setFieldErrors({});
     setSubmitting(true);
     setMessage('');
     try {
-      await login(trimmedEmail, password);
+      await login(trimmedIdentifier, password);
       navigate('/espacio-personal', { replace: true });
     } catch (error) {
       const status = statusOf(error);
@@ -52,7 +44,7 @@ export default function LoginPage() {
       if (status === 401) {
         setMessage('Credenciales no válidas');
       } else if (status === 422) {
-        setMessage(errorMessage(error, 'Correo y contraseña son obligatorios'));
+        setMessage(errorMessage(error, 'El identificador y la contraseña son obligatorios'));
       } else {
         setMessage(errorMessage(error, 'No se pudo iniciar sesión'));
       }
@@ -76,7 +68,7 @@ export default function LoginPage() {
           </div>
 
           <div
-            data-testid="login-mensaje"
+            data-testid="login-error"
             role={messageKind === 'error' ? 'alert' : 'status'}
             className="min-h-[1.25rem] text-sm mb-4"
           >
@@ -102,24 +94,26 @@ export default function LoginPage() {
 
           <form noValidate onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="login-email" className="block text-sm font-medium text-slate-700 mb-1">
-                Correo electrónico
+              <label htmlFor="login-identifier" className="block text-sm font-medium text-slate-700 mb-1">
+                Correo electrónico o nombre de usuario
               </label>
               <div className="relative">
-                <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <AtSign className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <input
-                  id="login-email"
-                  data-testid="login-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="tu.correo@example.com"
+                  id="login-identifier"
+                  data-testid="login-identifier"
+                  name="identifier"
+                  type="text"
+                  autoComplete="username"
+                  value={identifier}
+                  onChange={(event) => setIdentifier(event.target.value)}
+                  placeholder="tu.correo@example.com o tu_usuario"
                   className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
                 />
               </div>
-              {fieldErrors.email ? <p className="text-xs text-red-600 mt-1">{fieldErrors.email}</p> : null}
+              {fieldErrors.identifier || fieldErrors.email ? (
+                <p className="text-xs text-red-600 mt-1">{fieldErrors.identifier || fieldErrors.email}</p>
+              ) : null}
             </div>
 
             <div>

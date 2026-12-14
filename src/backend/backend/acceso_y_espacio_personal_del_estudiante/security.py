@@ -114,12 +114,13 @@ def get_current_session(request: Request, db: OrmSession = Depends(get_db)) -> t
     student = db.get(Student, session.student_id)
     if student is None or student.user_type != "estudiante":
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Debe iniciar sesión")
-    if session.revoked_at is None:
-        session_expires = session.expires_at
-        if session_expires.tzinfo is None:
-            session_expires = session_expires.replace(tzinfo=UTC)
-        if session_expires <= utcnow():
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Debe iniciar sesión")
+    if session.revoked_at is not None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Debe iniciar sesión")
+    session_expires = session.expires_at
+    if session_expires.tzinfo is None:
+        session_expires = session_expires.replace(tzinfo=UTC)
+    if session_expires <= utcnow():
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Debe iniciar sesión")
     return student, session
 
 

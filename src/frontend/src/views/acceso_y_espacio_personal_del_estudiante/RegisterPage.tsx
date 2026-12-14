@@ -1,17 +1,20 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, GraduationCap, LockKeyhole, Mail, User } from 'lucide-react';
+import { AlertCircle, AtSign, GraduationCap, LockKeyhole, Mail, School, User } from 'lucide-react';
 import { useAuth } from './AuthContext';
-import { errorMessage, extractFieldErrors, statusOf } from './types';
+import { ACADEMIC_UNITS, errorMessage, extractFieldErrors, statusOf } from './types';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,30}$/;
 
 export default function RegisterPage() {
   const navigate = useNavigate();
   const { register } = useAuth();
 
   const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [academicUnit, setAcademicUnit] = useState('secundaria');
   const [fullName, setFullName] = useState('');
   const [message, setMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -19,34 +22,53 @@ export default function RegisterPage() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const trimmedEmail = email.trim();
+    const trimmedEmail = email.trim().toLowerCase();
+    const trimmedUsername = username.trim().toLowerCase();
+    const trimmedUnit = academicUnit.trim().toLowerCase();
     const errors: Record<string, string> = {};
-    if (!trimmedEmail) {
+    if (!trimmedEmail || !EMAIL_PATTERN.test(trimmedEmail)) {
       errors.email = 'El correo no es válido';
-    } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
-      errors.email = 'El correo no es válido';
+    }
+    if (!trimmedUsername) {
+      errors.username = 'El nombre de usuario no es válido';
+    } else if (!USERNAME_PATTERN.test(trimmedUsername)) {
+      errors.username = 'El nombre de usuario no es válido';
     }
     if (!password.trim()) {
       errors.password = 'La contraseña es obligatoria';
     } else if (password.length < 8) {
       errors.password = 'La contraseña debe tener al menos 8 caracteres';
     }
+    if (!trimmedUnit || !(ACADEMIC_UNITS as readonly string[]).includes(trimmedUnit)) {
+      errors.academic_unit = 'La unidad académica no es válida';
+    }
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      setMessage(errors.email || errors.password);
+      setMessage(errors.email || errors.username || errors.password || errors.academic_unit);
       return;
     }
     setFieldErrors({});
     setSubmitting(true);
     setMessage('');
     try {
-      await register(trimmedEmail, password, fullName);
-      navigate('/espacio-personal', { replace: true });
+      await register(trimmedEmail, trimmedUsername, password, trimmedUnit, fullName);
+      navigate('/login', {
+        replace: true,
+        state: { message: 'Cuenta creada correctamente. Inicia sesión para continuar.' },
+      });
     } catch (error) {
       const status = statusOf(error);
-      setFieldErrors(extractFieldErrors(error));
+      const parsedFieldErrors = extractFieldErrors(error);
+      setFieldErrors(parsedFieldErrors);
       if (status === 409) {
-        setMessage('El correo ya está en uso');
+        const detail = errorMessage(error, '');
+        if (detail.toLowerCase().includes('nombre de usuario')) {
+          setMessage('El nombre de usuario ya está en uso');
+        } else if (detail.toLowerCase().includes('correo')) {
+          setMessage('El correo ya está en uso');
+        } else {
+          setMessage('El correo o el nombre de usuario ya están en uso');
+        }
       } else if (status === 422) {
         setMessage(errorMessage(error, 'Los datos proporcionados no son válidos'));
       } else {
@@ -71,7 +93,7 @@ export default function RegisterPage() {
           </div>
 
           <div
-            data-testid="registro-mensaje"
+            data-testid="register-error"
             role={message ? 'alert' : 'status'}
             className="min-h-[1.25rem] text-sm mb-4"
           >
@@ -92,7 +114,7 @@ export default function RegisterPage() {
                 <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <input
                   id="registro-email"
-                  data-testid="registro-email"
+                  data-testid="register-email"
                   name="email"
                   type="email"
                   autoComplete="email"
@@ -106,6 +128,28 @@ export default function RegisterPage() {
             </div>
 
             <div>
+              <label htmlFor="registro-username" className="block text-sm font-medium text-slate-700 mb-1">
+                Nombre de usuario
+              </label>
+              <div className="relative">
+                <AtSign className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <input
+                  id="registro-username"
+                  data-testid="register-username"
+                  name="username"
+                  type="text"
+                  autoComplete="username"
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  placeholder="estudiante_uno"
+                  className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+                />
+              </div>
+              <p className="text-xs text-slate-400 mt-1">Entre 3 y 30 caracteres: letras, números o guion bajo.</p>
+              {fieldErrors.username ? <p className="text-xs text-red-600 mt-1">{fieldErrors.username}</p> : null}
+            </div>
+
+            <div>
               <label htmlFor="registro-password" className="block text-sm font-medium text-slate-700 mb-1">
                 Contraseña
               </label>
@@ -113,7 +157,7 @@ export default function RegisterPage() {
                 <LockKeyhole className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <input
                   id="registro-password"
-                  data-testid="registro-password"
+                  data-testid="register-password"
                   name="password"
                   type="password"
                   autoComplete="new-password"
@@ -127,6 +171,30 @@ export default function RegisterPage() {
             </div>
 
             <div>
+              <label htmlFor="registro-academic-unit" className="block text-sm font-medium text-slate-700 mb-1">
+                Unidad académica
+              </label>
+              <div className="relative">
+                <School className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <select
+                  id="registro-academic-unit"
+                  data-testid="register-academic-unit"
+                  name="academic_unit"
+                  value={academicUnit}
+                  onChange={(event) => setAcademicUnit(event.target.value)}
+                  className="w-full appearance-none rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+                >
+                  <option value="primaria">Primaria</option>
+                  <option value="secundaria">Secundaria</option>
+                  <option value="universidad">Universidad</option>
+                </select>
+              </div>
+              {fieldErrors.academic_unit ? (
+                <p className="text-xs text-red-600 mt-1">{fieldErrors.academic_unit}</p>
+              ) : null}
+            </div>
+
+            <div>
               <label htmlFor="registro-nombre" className="block text-sm font-medium text-slate-700 mb-1">
                 Nombre completo
               </label>
@@ -134,7 +202,7 @@ export default function RegisterPage() {
                 <User className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <input
                   id="registro-nombre"
-                  data-testid="registro-nombre"
+                  data-testid="register-full-name"
                   name="full_name"
                   type="text"
                   autoComplete="name"
@@ -148,11 +216,11 @@ export default function RegisterPage() {
 
             <button
               type="submit"
-              data-testid="registro-submit"
+              data-testid="register-submit"
               disabled={submitting}
               className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting ? 'Creando cuenta...' : 'Crear cuenta'}
+              {submitting ? 'Creando cuenta...' : 'Registrarse'}
             </button>
           </form>
 

@@ -8,6 +8,10 @@ from fastapi.responses import JSONResponse
 from backend.acceso_y_espacio_personal_del_estudiante.routes import (
     router as acceso_y_espacio_personal_del_estudiante_router,
 )
+from backend.acceso_y_espacio_personal_del_estudiante.routes_auth import (
+    router as auth_root_router,
+)
+from backend.acceso_y_espacio_personal_del_estudiante.routes_auth import setup_router
 
 app = FastAPI(title="ApuntesInteligentes")
 
@@ -34,10 +38,13 @@ def _spanish_validation_detail(request: Request, exc: RequestValidationError) ->
             loc = err.get("loc", [])
             field = str(loc[-1]) if loc else ""
             raw = err.get("input")
-            if field in {"email", "password"} and (raw is None or (isinstance(raw, str) and raw.strip() == "")):
-                return "Correo y contraseña son obligatorios"
-            if err.get("type") == "missing" and field in {"email", "password"}:
-                return "Correo y contraseña son obligatorios"
+            if field in {"identifier", "email", "password"} and (
+                raw is None or (isinstance(raw, str) and raw.strip() == "")
+            ):
+                return "El identificador y la contraseña son obligatorios"
+            if err.get("type") == "missing" and field in {"identifier", "email", "password"}:
+                return "El identificador y la contraseña son obligatorios"
+        return "El identificador y la contraseña son obligatorios"
     first = errors[0]
     loc = first.get("loc", [])
     field = str(loc[-1]) if loc else ""
@@ -45,10 +52,14 @@ def _spanish_validation_detail(request: Request, exc: RequestValidationError) ->
     msg = str(first.get("msg", ""))
     if msg.startswith("Value error, "):
         return msg[len("Value error, "):]
+    if field == "username" or "username" in err_type:
+        return "El nombre de usuario no es válido"
+    if field == "academic_unit" or "academic_unit" in err_type:
+        return "La unidad académica no es válida"
     if field == "email" or "email" in err_type:
         return "El correo no es válido"
     if field in {"theme", "language", "note_format"} or err_type == "literal_error":
-        return "Valor no válido"
+        return "El valor no es válido"
     if field == "password":
         if err_type == "string_too_short":
             return "La contraseña debe tener al menos 8 caracteres"
@@ -77,6 +88,10 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
+
+app.include_router(setup_router)
+app.include_router(auth_root_router, include_in_schema=False)
 
 
 app.include_router(

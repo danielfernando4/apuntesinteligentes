@@ -62,7 +62,7 @@ export default function SpacePage() {
 
   return (
     <section>
-      <div className="mb-6">
+      <div data-testid="space-header" className="mb-6">
         <h1 data-testid="espacio-personal-titulo" className="text-2xl font-bold text-slate-900">
           Mi espacio personal
         </h1>
