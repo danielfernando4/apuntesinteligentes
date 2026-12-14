@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, AtSign, GraduationCap, LockKeyhole, Mail, School, User } from 'lucide-react';
 import { useAuth } from './AuthContext';
-import { ACADEMIC_UNITS, errorMessage, extractFieldErrors, statusOf } from './types';
+import { errorMessage, extractFieldErrors, statusOf } from './types';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,30}$/;
@@ -14,7 +14,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [academicUnit, setAcademicUnit] = useState('secundaria');
+  const [academicUnit, setAcademicUnit] = useState('');
   const [fullName, setFullName] = useState('');
   const [message, setMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -24,7 +24,7 @@ export default function RegisterPage() {
     event.preventDefault();
     const trimmedEmail = email.trim().toLowerCase();
     const trimmedUsername = username.trim().toLowerCase();
-    const trimmedUnit = academicUnit.trim().toLowerCase();
+    const trimmedUnit = academicUnit.trim();
     const errors: Record<string, string> = {};
     if (!trimmedEmail || !EMAIL_PATTERN.test(trimmedEmail)) {
       errors.email = 'El correo no es válido';
@@ -39,12 +39,9 @@ export default function RegisterPage() {
     } else if (password.length < 8) {
       errors.password = 'La contraseña debe tener al menos 8 caracteres';
     }
-    if (!trimmedUnit || !(ACADEMIC_UNITS as readonly string[]).includes(trimmedUnit)) {
-      errors.academic_unit = 'La unidad académica no es válida';
-    }
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      setMessage(errors.email || errors.username || errors.password || errors.academic_unit);
+      setMessage(errors.email || errors.username || errors.password);
       return;
     }
     setFieldErrors({});
@@ -176,19 +173,18 @@ export default function RegisterPage() {
               </label>
               <div className="relative">
                 <School className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                <select
+                <input
                   id="registro-academic-unit"
                   data-testid="register-academic-unit"
                   name="academic_unit"
+                  type="text"
                   value={academicUnit}
                   onChange={(event) => setAcademicUnit(event.target.value)}
-                  className="w-full appearance-none rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                >
-                  <option value="primaria">Primaria</option>
-                  <option value="secundaria">Secundaria</option>
-                  <option value="universidad">Universidad</option>
-                </select>
+                  placeholder="Ej. Facultad de Ingeniería"
+                  className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+                />
               </div>
+              <p className="text-xs text-slate-400 mt-1">Campo opcional de texto libre.</p>
               {fieldErrors.academic_unit ? (
                 <p className="text-xs text-red-600 mt-1">{fieldErrors.academic_unit}</p>
               ) : null}

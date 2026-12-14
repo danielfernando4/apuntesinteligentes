@@ -55,7 +55,9 @@ def _spanish_validation_detail(request: Request, exc: RequestValidationError) ->
     if field == "username" or "username" in err_type:
         return "El nombre de usuario no es válido"
     if field == "academic_unit" or "academic_unit" in err_type:
-        return "La unidad académica no es válida"
+        if err_type == "string_too_long":
+            return "La unidad académica es demasiado larga"
+        return "Los datos proporcionados no son válidos"
     if field == "email" or "email" in err_type:
         return "El correo no es válido"
     if field in {"theme", "language", "note_format"} or err_type == "literal_error":

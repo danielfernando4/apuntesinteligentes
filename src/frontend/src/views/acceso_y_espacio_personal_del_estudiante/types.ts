@@ -1,8 +1,5 @@
 export const MODULE_API = '/acceso_y_espacio_personal_del_estudiante';
 
-export const ACADEMIC_UNITS = ['primaria', 'secundaria', 'universidad'] as const;
-export type AcademicUnit = (typeof ACADEMIC_UNITS)[number];
-
 export interface StudentProfile {
   id: string;
   email: string;

@@ -95,7 +95,7 @@ export default function LoginPage() {
           <form noValidate onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label htmlFor="login-identifier" className="block text-sm font-medium text-slate-700 mb-1">
-                Correo electrónico o nombre de usuario
+                Correo o nombre de usuario
               </label>
               <div className="relative">
                 <AtSign className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />

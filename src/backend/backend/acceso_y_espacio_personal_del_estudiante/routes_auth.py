@@ -6,7 +6,7 @@ from backend.acceso_y_espacio_personal_del_estudiante.models import Session, Stu
 from backend.acceso_y_espacio_personal_del_estudiante.security import (
     cookie_security,
     get_current_auth,
-    get_current_session,
+    get_session_for_logout,
 )
 from backend.database import get_db
 
@@ -70,7 +70,7 @@ def login(
 def logout(
     request: Request,
     response: Response,
-    current: tuple[Student, Session] = Depends(get_current_session),
+    current: tuple[Student, Session] = Depends(get_session_for_logout),
     db: OrmSession = Depends(get_db),
 ):
     _, session = current

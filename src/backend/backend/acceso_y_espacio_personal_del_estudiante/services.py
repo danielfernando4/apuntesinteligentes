@@ -47,15 +47,34 @@ def _duplicate_registration_detail(db: OrmSession, email: str, username: str) ->
     return "El correo ya está en uso"
 
 
+def _validate_email_or_422(value: str) -> str:
+    try:
+        validated = validate_email(str(value).strip(), check_deliverability=False)
+    except EmailNotValidError:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="El correo no es válido"
+        ) from None
+    return normalize_email(validated.normalized)
+
+
+def _validate_academic_unit_or_422(value: str | None) -> str:
+    normalized = schemas.normalize_academic_unit_value(value)
+    if len(normalized) > 50:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="La unidad académica es demasiado larga"
+        )
+    return normalized
+
+
 def register_student(db: OrmSession, payload: schemas.RegisterRequest) -> Student:
-    email = normalize_email(str(payload.email))
+    email = _validate_email_or_422(str(payload.email))
     username = normalize_username(payload.username)
     if db.query(Student).filter(Student.email == email).first() is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="El correo ya está en uso")
     if db.query(Student).filter(Student.username == username).first() is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="El nombre de usuario ya está en uso")
     full_name = (payload.full_name or "").strip()
-    academic_unit = payload.academic_unit.strip().lower()
+    academic_unit = _validate_academic_unit_or_422(payload.academic_unit)
     student = Student(
         email=email,
         username=username,
@@ -109,7 +128,7 @@ def ensure_setup_student(
     academic_unit: str = "secundaria",
 ) -> Student:
     normalized_email = normalize_email(email)
-    normalized_unit = academic_unit.strip().lower()
+    normalized_unit = _validate_academic_unit_or_422(academic_unit)
     student = db.query(Student).filter(Student.email == normalized_email).first()
     if student is None:
         chosen_username = normalize_username(username) if username else _derive_setup_username(db, normalized_email)
@@ -156,6 +175,11 @@ def ensure_setup_student(
 def authenticate_student(db: OrmSession, identifier: str, password: str) -> Student:
     normalized = normalize_email(identifier)
     normalized_username = normalize_username(identifier)
+    if not normalized or not str(password or "").strip():
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="El identificador y la contraseña son obligatorios",
+        )
     student = (
         db.query(Student)
         .filter(or_(Student.email == normalized, Student.username == normalized_username))
@@ -235,12 +259,7 @@ def update_profile(
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="El nombre de usuario ya está en uso")
         student.username = new_username
     if "academic_unit" in fields_set:
-        if payload.academic_unit is None or not str(payload.academic_unit).strip():
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="La unidad académica no es válida")
-        try:
-            student.academic_unit = schemas.validate_academic_unit_value(payload.academic_unit)
-        except ValueError as exc:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from None
+        student.academic_unit = _validate_academic_unit_or_422(payload.academic_unit)
     if "full_name" in fields_set:
         student.full_name = (payload.full_name or "").strip()
     student.updated_at = datetime.now(UTC)

@@ -1,356 +1,343 @@
 # Contrato técnico: acceso_y_espacio_personal_del_estudiante
 
-## REQ-01: Permitir que un estudiante cree una cuenta personal con correo, nombre de usuario único, contraseña y unidad académica para disponer de un espacio privado.
+## REQ-01: Permitir que un estudiante cree una cuenta personal con correo, nombre de usuario único, contraseña y unidad académica de texto libre para disponer de un espacio privado.
 ### Criterios de aceptación (obligatorios)
-- AC-1: Con correo válido, nombre de usuario único, contraseña y unidad académica admitida, se crea la cuenta con identificador único.
-- AC-2: Si el correo ya está registrado en otra cuenta, se rechaza el registro e informa que el correo ya está en uso.
-- AC-3: Si el correo no tiene formato válido, se rechaza el registro e informa que el correo no es válido.
-- AC-4: Si el nombre de usuario ya está registrado en otra cuenta, se rechaza el registro e informa que el nombre de usuario ya está en uso.
-- AC-5: Si el nombre de usuario está vacío, se rechaza el registro e informa que el nombre de usuario no es válido.
-- AC-6: Si el nombre de usuario no cumple el formato admitido, se rechaza el registro e informa que el nombre de usuario no es válido.
-- AC-7: Si la contraseña está vacía, se rechaza el registro e informa que la contraseña es obligatoria.
-- AC-8: Si la unidad académica está vacía, se rechaza el registro e informa que la unidad académica no es válida.
-- AC-9: Si la unidad académica no corresponde a un valor admitido, se rechaza el registro e informa que la unidad académica no es válida.
-- AC-10: Al completarse el registro, la contraseña se almacena protegida y no se expone en ninguna respuesta.
-- AC-11: Toda cuenta creada se asocia al tipo de usuario Estudiante, único tipo admitido.
+- AC-1: registro con correo válido, usuario único, contraseña y unidad académica crea cuenta con id único.
+- AC-2: correo ya registrado en otra cuenta se rechaza informando que el correo ya está en uso.
+- AC-3: correo con formato inválido se rechaza informando que el correo no es válido.
+- AC-4: nombre de usuario ya registrado en otra cuenta se rechaza informando que el nombre de usuario ya está en uso.
+- AC-5: nombre de usuario vacío o con formato no admitido se rechaza informando que el nombre de usuario no es válido.
+- AC-6: contraseña vacía se rechaza informando que la contraseña es obligatoria.
+- AC-7: la unidad académica es campo de texto libre escrito por el Estudiante, sin valores predefinidos.
+- AC-8: unidad académica en blanco permite completar el registro y se almacena como valor vacío.
+- AC-9: la contraseña se almacena protegida y nunca se expone en ninguna respuesta.
+- AC-10: toda cuenta creada se asocia al tipo de usuario Estudiante, único tipo admitido.
 ### Cobertura UI obligatoria
-- Vista /registro (RegisterPage): formulario con correo, nombre de usuario, contraseña y unidad académica; consume POST /api/acceso_y_espacio_personal_del_estudiante/auth/register.
-- Botón [data-testid=register-submit] y mensajes de error [data-testid=register-error] en español.
+- Vista /registro (RegisterPage): formulario con campos correo, nombre de usuario, contraseña y unidad académica (input de texto libre, sin select) que consume POST /api/acceso_y_espacio_personal_del_estudiante/auth/register.
+- Botón [data-testid=register-submit] y contenedor de errores [data-testid=register-error] que muestran los detail en español devueltos por la API.
 ### API
-- POST /api/acceso_y_espacio_personal_del_estudiante/auth/register -> 201 con id, correo, nombre de usuario y unidad académica; sin contraseña.
-- POST /api/acceso_y_espacio_personal_del_estudiante/auth/register -> 409 si correo o nombre de usuario duplicado.
-- POST /api/acceso_y_espacio_personal_del_estudiante/auth/register -> 422 si correo inválido, nombre de usuario inválido, contraseña vacía/corta o unidad académica inválida.
+- POST /api/acceso_y_espacio_personal_del_estudiante/auth/register -> 201 con id, correo, nombre de usuario, unidad académica y tipo de usuario; sin contraseña.
+- POST /api/acceso_y_espacio_personal_del_estudiante/auth/register -> 409 con detail 'El correo ya está en uso' o 'El nombre de usuario ya está en uso'.
+- POST /api/acceso_y_espacio_personal_del_estudiante/auth/register -> 422 con detail 'El correo no es válido', 'El nombre de usuario no es válido' o 'La contraseña es obligatoria'.
 ### Datos
-- students.email: NOT NULL, UNIQUE, formato EmailStr.
-- students.username: NOT NULL, UNIQUE, formato admitido (min 3, max 30, alfanumérico/guion bajo).
-- students.password_hash: NOT NULL, nunca expuesto en respuestas.
-- students.academic_unit: NOT NULL, valor dentro del catálogo admitido.
-- students.user_type: NOT NULL, default 'Estudiante'.
-- students.id: PK autoincremental único.
+- students.email: obligatorio, único, formato EmailStr.
+- students.username: obligatorio, único, formato admitido no vacío.
+- students.academic_unit: texto libre, nullable, cadena vacía permitida.
+- students.password_hash: obligatorio, nunca serializado en respuestas.
+- students.user_type: valor fijo 'Estudiante' por defecto.
+- students.id: identificador único generado por el sistema.
 ### Seguridad
-- Contraseña almacenada con hash seguro (bcrypt/argon2), nunca en texto plano.
-- Validación de formato y unicidad en backend; no confiar en validación de cliente.
-- Respuesta de registro nunca incluye password_hash ni contraseña.
+- Contraseña almacenada con hash seguro (nunca en claro).
+- Validación de formato y unicidad ejecutada en backend.
+- Ninguna respuesta incluye password_hash ni contraseña.
+- Unidad académica aceptada como texto libre sin lista blanca de valores.
 ### Estados
 - sin_cuenta -> registro válido -> cuenta_estudiante_creada
-- sin_cuenta -> registro inválido/duplicado -> sin_cuenta
+- sin_cuenta -> registro con duplicado -> sin_cuenta (409)
 ### Tests obligatorios
 - test_req_01_ac1_positive_register_creates_student
 - test_req_01_ac2_negative_duplicate_email_409
 - test_req_01_ac3_negative_invalid_email_422
 - test_req_01_ac4_negative_duplicate_username_409
-- test_req_01_ac5_negative_empty_username_422
-- test_req_01_ac6_negative_invalid_username_format_422
-- test_req_01_ac7_negative_empty_password_422
-- test_req_01_ac8_negative_empty_academic_unit_422
-- test_req_01_ac9_negative_invalid_academic_unit_422
-- test_req_01_ac10_password_hashed_and_not_exposed
-- test_req_01_ac11_user_type_is_student
-- test_ui_req_01_register_flow_success
-- test_ui_req_01_register_flow_duplicate_email_error
+- test_req_01_ac5_negative_invalid_username_422
+- test_req_01_ac6_negative_empty_password_422
+- test_req_01_ac7_ac8_positive_blank_academic_unit_persisted
+- test_req_01_ac9_password_hash_not_exposed
+- test_req_01_ac10_user_type_is_student
+- test_ui_req_01_register_form_free_text_academic_unit
 ### Casos de error
-- correo duplicado: 409 con detail 'El correo ya está en uso'
-- correo con formato inválido: 422 con detail 'El correo no es válido'
-- nombre de usuario duplicado: 409 con detail 'El nombre de usuario ya está en uso'
-- nombre de usuario vacío: 422 con detail 'El nombre de usuario no es válido'
-- nombre de usuario con formato no admitido: 422 con detail 'El nombre de usuario no es válido'
-- contraseña vacía: 422 con detail 'La contraseña es obligatoria'
-- unidad académica vacía: 422 con detail 'La unidad académica no es válida'
-- unidad académica no admitida: 422 con detail 'La unidad académica no es válida'
+- correo duplicado en otra cuenta: 409 con detail 'El correo ya está en uso' y sin crear cuenta
+- nombre de usuario duplicado en otra cuenta: 409 con detail 'El nombre de usuario ya está en uso' y sin crear cuenta
+- correo con formato inválido: 422 con detail 'El correo no es válido' y sin crear cuenta
+- nombre de usuario vacío o formato no admitido: 422 con detail 'El nombre de usuario no es válido' y sin crear cuenta
+- contraseña vacía: 422 con detail 'La contraseña es obligatoria' y sin crear cuenta
+- unidad académica en blanco: 201 con academic_unit vacío persistido
 
 ## REQ-02: Permitir que el estudiante inicie sesión con correo o nombre de usuario y contraseña para acceder a su espacio privado.
 ### Criterios de aceptación (obligatorios)
-- AC-1: Con correo y contraseña válidos de una cuenta registrada, se inicia sesión autenticada y se accede al espacio privado.
-- AC-2: Con nombre de usuario y contraseña válidos de una cuenta registrada, se inicia sesión autenticada y se accede al espacio privado.
-- AC-3: Si el correo no corresponde a ninguna cuenta registrada, se rechaza el acceso e informa que las credenciales no son válidas.
-- AC-4: Si el nombre de usuario no corresponde a ninguna cuenta registrada, se rechaza el acceso e informa que las credenciales no son válidas.
-- AC-5: Si la contraseña no coincide con la de la cuenta indicada, se rechaza el acceso e informa que las credenciales no son válidas.
-- AC-6: Si el identificador de acceso está vacío, se rechaza el acceso e informa que ambos campos son obligatorios.
-- AC-7: Si la contraseña está vacía, se rechaza el acceso e informa que ambos campos son obligatorios.
-- AC-8: Mientras la sesión esté activa, el sistema identifica al Estudiante autenticado en cada solicitud a su espacio privado.
-- AC-9: El mensaje de error es idéntico cuando el identificador no existe y cuando la contraseña es incorrecta.
+- AC-1: credenciales válidas con correo o nombre de usuario inician sesión y permiten acceso al espacio privado.
+- AC-2: identificador que no corresponde a ninguna cuenta se rechaza informando que las credenciales no son válidas.
+- AC-3: contraseña que no coincide con la cuenta indicada se rechaza informando que las credenciales no son válidas.
+- AC-4: identificador o contraseña vacíos se rechazan informando que ambos campos son obligatorios.
+- AC-5: mientras la sesión esté activa, el sistema identifica al Estudiante autenticado en cada solicitud.
+- AC-6: el mensaje de error es idéntico cuando el identificador no existe y cuando la contraseña es incorrecta.
 ### Cobertura UI obligatoria
-- Vista /login (LoginPage): formulario con identificador (correo o nombre de usuario) y contraseña; consume POST /api/acceso_y_espacio_personal_del_estudiante/auth/login.
-- Botón [data-testid=login-submit], error [data-testid=login-error] y redirección a /espacio-personal tras sesión.
+- Vista /login (LoginPage): formulario con identificador (correo o nombre de usuario) y contraseña que consume POST /api/acceso_y_espacio_personal_del_estudiante/auth/login.
+- Botón [data-testid=login-submit] y [data-testid=login-error] que muestran el detail en español; tras éxito redirige a /espacio-personal.
 ### API
 - POST /api/acceso_y_espacio_personal_del_estudiante/auth/login -> 200 con token/sesión y datos básicos del estudiante.
 - POST /api/acceso_y_espacio_personal_del_estudiante/auth/login -> 401 con detail 'Las credenciales no son válidas'.
 - POST /api/acceso_y_espacio_personal_del_estudiante/auth/login -> 422 con detail 'El identificador y la contraseña son obligatorios'.
-- GET /api/acceso_y_espacio_personal_del_estudiante/auth/me -> 200 datos del estudiante autenticado; 401 sin sesión.
+- GET /api/acceso_y_espacio_personal_del_estudiante/auth/me -> 200 con datos del estudiante autenticado; 401 sin sesión.
 ### Datos
-- sessions.token_hash: NOT NULL, UNIQUE, almacenado con hash.
-- sessions.student_id: FK a students.id, NOT NULL.
-- sessions.expires_at: NOT NULL, futuro al crear.
-- sessions.revoked_at: NULL mientras activa.
-- Búsqueda de login por email o username, ambos UNIQUE.
+- sessions.token_hash: obligatorio, único, almacenado como hash.
+- sessions.student_id: FK a students.id, obligatorio.
+- sessions.expires_at: obligatorio; revoked_at nullable.
+- Identificador de acceso resuelto por email o username.
 ### Seguridad
-- Verificación de contraseña contra hash almacenado.
+- Sesión emitida por backend con token firmado o sesión de servidor.
+- Validación de sesión y rol en cada solicitud; 401 antes de cualquier búsqueda.
 - Mensaje de error idéntico para identificador inexistente y contraseña incorrecta.
-- Token de sesión firmado o almacenado con hash; nunca en texto plano en BD.
-- Autorización validada en backend por solicitud; no confiar en localStorage ni cabeceras de rol.
+- No se confía en cabeceras ni localStorage para autorización.
 ### Estados
 - sin_sesion -> login válido -> sesion_activa
-- sin_sesion -> login inválido -> sin_sesion
+- sin_sesion -> login inválido -> sin_sesion (401)
+- sesion_activa -> solicitud con token válido -> estudiante_identificado
 ### Tests obligatorios
-- test_req_02_ac1_positive_login_with_email
-- test_req_02_ac2_positive_login_with_username
-- test_req_02_ac3_negative_unknown_email_401
-- test_req_02_ac4_negative_unknown_username_401
-- test_req_02_ac5_negative_wrong_password_401
-- test_req_02_ac6_negative_empty_identifier_422
-- test_req_02_ac7_negative_empty_password_422
-- test_req_02_ac8_positive_session_identifies_student_on_me
-- test_req_02_ac9_identical_error_message_unknown_vs_wrong_password
-- test_ui_req_02_login_flow_success
-- test_ui_req_02_login_flow_invalid_credentials_error
+- test_req_02_ac1_positive_login_with_email_and_username
+- test_req_02_ac2_negative_unknown_identifier_401
+- test_req_02_ac3_negative_wrong_password_401
+- test_req_02_ac4_negative_empty_credentials_422
+- test_req_02_ac5_positive_me_identifies_student
+- test_req_02_ac6_identical_error_message_both_failures
+- test_ui_req_02_login_flow_redirects_to_space
 ### Casos de error
-- correo inexistente: 401 con detail 'Las credenciales no son válidas'
-- nombre de usuario inexistente: 401 con detail 'Las credenciales no son válidas'
-- contraseña incorrecta: 401 con detail 'Las credenciales no son válidas'
-- identificador vacío: 422 con detail 'El identificador y la contraseña son obligatorios'
-- contraseña vacía: 422 con detail 'El identificador y la contraseña son obligatorios'
+- identificador inexistente: 401 con detail 'Las credenciales no son válidas' y sin crear sesión
+- contraseña incorrecta: 401 con detail 'Las credenciales no son válidas' y sin crear sesión
+- identificador o contraseña vacíos: 422 con detail 'El identificador y la contraseña son obligatorios'
+- acceso a /auth/me sin sesión: 401 con detail 'Debe iniciar sesión'
 
 ## REQ-03: Permitir que el estudiante cierre sesión de forma segura desde cualquier dispositivo sin afectar otras sesiones.
 ### Criterios de aceptación (obligatorios)
-- AC-1: Al solicitar cerrar sesión, se invalida la sesión activa y se deniega el acceso posterior con esa sesión.
-- AC-2: Si el estudiante intenta acceder a su espacio privado tras cerrar sesión, se rechaza e informa que debe iniciar sesión nuevamente.
-- AC-3: El cierre de sesión invalida únicamente la sesión del dispositivo actual, sin afectar otras sesiones activas del mismo estudiante.
-- AC-4: El cierre de sesión funciona desde cualquier dispositivo donde el estudiante haya iniciado sesión.
+- AC-1: al solicitar cerrar sesión se invalida la sesión activa y se deniega el acceso posterior con esa sesión.
+- AC-2: tras cerrar sesión, el acceso al espacio privado se rechaza informando que debe iniciar sesión nuevamente.
+- AC-3: el cierre de sesión invalida únicamente la sesión del dispositivo actual, sin afectar otras sesiones activas.
+- AC-4: el cierre de sesión se permite desde cualquier dispositivo donde el Estudiante haya iniciado sesión.
 ### Cobertura UI obligatoria
 - Botón [data-testid=logout-button] en AppLayout que consume POST /api/acceso_y_espacio_personal_del_estudiante/auth/logout y redirige a /login.
+- Vista /login muestra el mensaje de sesión finalizada tras el cierre.
 ### API
 - POST /api/acceso_y_espacio_personal_del_estudiante/auth/logout -> 204 invalida solo la sesión actual; 401 sin sesión.
 - GET /api/acceso_y_espacio_personal_del_estudiante/auth/me -> 401 tras logout con la sesión invalidada.
 ### Datos
-- sessions.revoked_at: se establece al cerrar sesión; NULL mientras activa.
-- Otras sesiones del mismo student_id permanecen con revoked_at NULL.
+- sessions.revoked_at: se establece al cerrar sesión solo en la sesión actual.
+- Otras sesiones del mismo student_id permanecen con revoked_at nulo.
 ### Seguridad
-- Logout requiere sesión válida; 401 si no autenticado.
-- Solo se revoca la sesión del token presentado; no se revocan otras sesiones.
+- Logout requiere sesión válida; 401 sin sesión.
+- Invalidación por token_hash de la sesión actual únicamente.
+- Acceso posterior con token revocado devuelve 401.
 ### Estados
 - sesion_activa -> logout -> sesion_revocada
-- sesion_revocada -> acceso a espacio privado -> 401
+- sesion_revocada -> solicitud a espacio privado -> 401
 ### Tests obligatorios
-- test_req_03_ac1_positive_logout_revokes_current_session
-- test_req_03_ac2_negative_access_after_logout_401
-- test_req_03_ac3_positive_logout_preserves_other_sessions
-- test_req_03_ac4_positive_logout_from_any_device
-- test_ui_req_03_logout_flow_redirects_to_login
+- test_req_03_ac1_positive_logout_revokes_session
+- test_req_03_ac2_negative_me_after_logout_401
+- test_req_03_ac3_positive_logout_keeps_other_sessions_active
+- test_req_03_ac4_positive_logout_from_second_device
+- test_ui_req_03_logout_flow_returns_to_login
 ### Casos de error
 - logout sin sesión: 401 con detail 'Debe iniciar sesión'
-- acceso a /auth/me tras logout: 401 con detail 'Debe iniciar sesión'
+- acceso a /auth/me con token revocado: 401 con detail 'Debe iniciar sesión'
 
 ## REQ-04: Permitir que el estudiante autenticado consulte sus datos personales básicos, correo, nombre de usuario y unidad académica.
 ### Criterios de aceptación (obligatorios)
-- AC-1: Al consultar su perfil, el estudiante autenticado recibe sus datos personales básicos, correo, nombre de usuario y unidad académica.
-- AC-2: Si el estudiante no ha iniciado sesión, se rechaza la consulta e informa que debe autenticarse.
-- AC-3: El sistema muestra únicamente los datos de perfil del estudiante autenticado y nunca los de otro usuario.
+- AC-1: el estudiante autenticado obtiene sus datos personales básicos, correo, nombre de usuario y unidad académica.
+- AC-2: si el estudiante no ha iniciado sesión, la consulta se rechaza informando que debe autenticarse.
+- AC-3: el sistema muestra únicamente los datos del Estudiante autenticado y nunca los de otro usuario.
 ### Cobertura UI obligatoria
-- Vista /espacio-personal/perfil (ProfilePage): muestra datos personales, correo, nombre de usuario y unidad académica; consume GET /api/acceso_y_espacio_personal_del_estudiante/profile.
+- Vista /espacio-personal/perfil (ProfilePage): muestra correo, nombre de usuario y unidad académica consumiendo GET /api/acceso_y_espacio_personal_del_estudiante/profile.
+- Contenedor [data-testid=profile-details] con los campos del perfil del estudiante autenticado.
+### API
+- GET /api/acceso_y_espacio_personal_del_estudiante/profile -> 200 con datos del estudiante autenticado; 401 sin sesión.
+- GET /api/acceso_y_espacio_personal_del_estudiante/profile/{student_id} -> 403 si el student_id no es el autenticado.
+### Datos
+- students.email, username, academic_unit: devueltos en la respuesta de perfil.
+- students.password_hash: nunca incluido en la respuesta.
+### Seguridad
+- Consulta requiere sesión válida; 401 sin sesión.
+- Autorización por identidad de sesión; 403 antes de buscar otro student_id.
+- Nunca se devuelven datos de otro usuario.
+### Estados
+- sesion_activa -> consulta de perfil -> datos_propios_devueltos
+- sin_sesion -> consulta de perfil -> 401
+### Tests obligatorios
+- test_req_04_ac1_positive_get_own_profile
+- test_req_04_ac2_negative_profile_without_session_401
+- test_req_04_ac3_negative_profile_other_student_403
+- test_ui_req_04_profile_page_shows_own_data
+### Casos de error
+- consulta de perfil sin sesión: 401 con detail 'Debe iniciar sesión'
+- consulta de perfil de otro student_id: 403 con detail 'No tiene permiso para acceder a este perfil'
+
+## REQ-05: Permitir que el estudiante autenticado mantenga actualizados sus datos personales básicos.
+### Criterios de aceptación (obligatorios)
+- AC-1: Estudiante autenticado modifica datos con valores válidos; sistema guarda y refleja en consultas posteriores.
+- AC-2: Correo ya registrado en otra cuenta; sistema rechaza e informa correo en uso.
+- AC-3: Correo con formato no válido; sistema rechaza e informa correo no válido.
+- AC-4: Nombre de usuario ya registrado en otra cuenta; sistema rechaza e informa nombre en uso.
+- AC-5: Nombre de usuario vacío o con formato no admitido; sistema rechaza e informa nombre no válido.
+- AC-6: Unidad académica es campo de texto libre escrito por el Estudiante, sin valores predefinidos.
+- AC-7: Unidad académica en blanco al actualizar; sistema acepta y almacena valor vacío.
+- AC-8: Estudiante sin sesión; sistema rechaza actualización e informa que debe autenticarse.
+- AC-9: Cada Estudiante actualiza únicamente su propio perfil y nunca el de otro usuario.
+### Cobertura UI obligatoria
+- Vista /espacio-personal/perfil (ProfilePage): formulario de perfil con campos correo, nombre de usuario y unidad académica (input de texto libre, sin select).
+- Botón 'Guardar cambios' consume PATCH /api/acceso_y_espacio_personal_del_estudiante/profile.
+- Carga inicial del formulario consume GET /api/acceso_y_espacio_personal_del_estudiante/profile.
+- Mensajes de error en español para 409 (correo/nombre en uso) y 422 (formato no válido).
 ### API
 - GET /api/acceso_y_espacio_personal_del_estudiante/profile -> 200 datos del estudiante autenticado; 401 sin sesión.
-- GET /api/acceso_y_espacio_personal_del_estudiante/profile/{student_id} -> 403 si student_id no coincide con sesión; 404 solo si autorizado y no existe.
+- PATCH /api/acceso_y_espacio_personal_del_estudiante/profile -> 200 perfil actualizado; 401 sin sesión; 409 correo o nombre de usuario duplicado; 422 correo inválido, nombre de usuario inválido o contraseña corta.
+- PATCH /api/acceso_y_espacio_personal_del_estudiante/profile -> 200 con academic_unit vacío permitido.
+- PATCH /api/acceso_y_espacio_personal_del_estudiante/profile -> 403 si el cuerpo intenta dirigirse a otro student_id.
 ### Datos
-- Respuesta de perfil incluye id, email, username, academic_unit, full_name; nunca password_hash.
-- Consulta de perfil filtra por student_id de la sesión activa.
+- students.email: NOT NULL, UNIQUE, formato correo válido.
+- students.username: NOT NULL, UNIQUE, formato admitido no vacío.
+- students.academic_unit: NULLABLE, texto libre, cadena vacía permitida.
+- students.password_hash: nunca expuesto en respuestas.
+- students.updated_at: se actualiza en cada PATCH exitoso.
 ### Seguridad
 - Requiere sesión válida; 401 antes de cualquier búsqueda.
-- Acceso a perfil de otro student_id devuelve 403 antes de verificar existencia.
-- Nunca exponer password_hash ni token en respuestas.
+- El student_id se deriva exclusivamente de la sesión, nunca del cuerpo o query.
+- Un estudiante no puede modificar el perfil de otro; 403 si se intenta.
+- Contraseña almacenada con hash; nunca devuelta en respuestas.
 ### Estados
-- sesion_activa -> consulta perfil -> datos_propios_devueltos
-- sin_sesion -> consulta perfil -> 401
-### Tests obligatorios
-- test_req_04_ac1_positive_get_own_profile_returns_fields
-- test_req_04_ac2_negative_get_profile_without_session_401
-- test_req_04_ac3_negative_get_other_student_profile_403
-- test_req_04_ac3_negative_get_nonexistent_profile_authorized_404
-- test_ui_req_04_profile_view_displays_own_data
-### Casos de error
-- consulta sin sesión: 401 con detail 'Debe iniciar sesión'
-- consulta de perfil de otro estudiante: 403 con detail 'No autorizado'
-- consulta de perfil inexistente autorizado: 404 con detail 'Perfil no encontrado'
-
-## REQ-05: Permitir que el estudiante autenticado mantenga actualizados sus datos personales básicos, correo, nombre de usuario y unidad académica.
-### Criterios de aceptación (obligatorios)
-- AC-1: Estudiante autenticado modifica datos básicos válidos y se guardan.
-- AC-1b: Los cambios se reflejan en consultas posteriores del perfil.
-- AC-2: Correo ya registrado en otra cuenta se rechaza con correo en uso.
-- AC-3: Correo con formato no válido se rechaza con correo no válido.
-- AC-4: Nombre de usuario ya registrado en otra cuenta se rechaza con nombre en uso.
-- AC-5: Nombre de usuario vacío o con formato no admitido se rechaza.
-- AC-6: Unidad académica vacía o no admitida se rechaza.
-- AC-7: Estudiante sin sesión recibe rechazo indicando que debe autenticarse.
-- AC-8: Cada estudiante actualiza únicamente su propio perfil, nunca el de otro.
-### Cobertura UI obligatoria
-- Vista ProfilePage (/espacio-personal/perfil): formulario de perfil con campos correo, nombre de usuario, unidad académica y nombre completo.
-- Botón 'Guardar cambios' consume PATCH /api/acceso_y_espacio_personal_del_estudiante/perfil.
-- Carga inicial del formulario consume GET /api/acceso_y_espacio_personal_del_estudiante/perfil.
-- Mensajes de error en español para 409 y 422 mostrados en el formulario.
-### API
-- GET /api/acceso_y_espacio_personal_del_estudiante/perfil -> 200 perfil del estudiante autenticado; 401 sin sesión.
-- PATCH /api/acceso_y_espacio_personal_del_estudiante/perfil -> 200 perfil actualizado; 401 sin sesión; 409 correo o nombre de usuario duplicado; 422 formato inválido o unidad académica no admitida.
-- PATCH /api/acceso_y_espacio_personal_del_estudiante/profile -> alias equivalente del mismo comportamiento.
-### Datos
-- students.email: obligatorio, único, formato EmailStr.
-- students.username: obligatorio, único, formato admitido, no vacío.
-- students.academic_unit: obligatorio, valor de catálogo admitido.
-- students.full_name: opcional, texto no vacío si se envía.
-- students.updated_at: se actualiza en cada cambio persistido.
-### Seguridad
-- Sesión válida obligatoria; 401 antes de cualquier búsqueda.
-- El student_id se deriva de la sesión, nunca del cuerpo de la petición.
-- Nunca exponer password_hash en respuestas.
-- Unicidad de correo y nombre de usuario validada en backend.
-### Estados
-- perfil_actual -> PATCH válido -> perfil_actualizado
-- perfil_actual -> PATCH duplicado -> perfil_actual (sin mutación)
-- perfil_actual -> PATCH inválido -> perfil_actual (sin mutación)
+- profile_loaded -> PATCH válido -> profile_updated
+- profile_loaded -> PATCH duplicado -> 409 sin mutación
+- profile_loaded -> PATCH formato inválido -> 422 sin mutación
+- profile_loaded -> PATCH academic_unit vacío -> profile_updated con valor vacío
 ### Tests obligatorios
 - test_req_05_ac1_update_profile_positive
-- test_req_05_ac1b_changes_persist_on_get
 - test_req_05_ac2_duplicate_email_conflict
 - test_req_05_ac3_invalid_email_format
 - test_req_05_ac4_duplicate_username_conflict
-- test_req_05_ac5_invalid_username
-- test_req_05_ac6_invalid_academic_unit
-- test_req_05_ac7_unauthenticated_update_rejected
-- test_req_05_ac8_cannot_update_other_profile
-- test_ui_req_05_profile_form_flow
+- test_req_05_ac5_invalid_username_format
+- test_req_05_ac6_academic_unit_free_text
+- test_req_05_ac7_empty_academic_unit_accepted
+- test_req_05_ac8_unauthenticated_update_rejected
+- test_req_05_ac9_cannot_update_other_profile
+- test_ui_req_05_profile_form_update_flow
 ### Casos de error
-- PATCH sin sesión válida: 401 con detalle en español indicando que debe autenticarse
-- PATCH con correo de otra cuenta: 409 con detalle 'El correo ya está en uso' y sin mutación
-- PATCH con correo de formato inválido: 422 con detalle 'El correo no es válido' y sin mutación
-- PATCH con nombre de usuario de otra cuenta: 409 con detalle 'El nombre de usuario ya está en uso' y sin mutación
-- PATCH con nombre de usuario vacío o formato no admitido: 422 con detalle 'El nombre de usuario no es válido' y sin mutación
-- PATCH con unidad académica vacía o no admitida: 422 con detalle 'La unidad académica no es válida' y sin mutación
-- PATCH intentando modificar perfil de otro estudiante: 403 con detalle de permiso denegado y sin mutación
+- Sin sesión en PATCH /profile: 401 con detail 'Debe autenticarse'
+- Correo duplicado de otra cuenta: 409 con detail 'El correo ya está en uso'
+- Nombre de usuario duplicado de otra cuenta: 409 con detail 'El nombre de usuario ya está en uso'
+- Correo con formato inválido: 422 con detail 'El correo no es válido'
+- Nombre de usuario vacío o formato no admitido: 422 con detail 'El nombre de usuario no es válido'
+- Intento de modificar perfil de otro estudiante: 403 con detail 'No tiene permiso para acceder a esos datos'
+- Unidad académica en blanco: 200 con academic_unit vacío persistido
 
-## REQ-06: Permitir que el estudiante consulte y ajuste sus preferencias básicas, incluida la selección y persistencia del tema visual claro u oscuro.
+## REQ-06: Permitir que el estudiante consulte y ajuste sus preferencias básicas, incluido el tema visual claro u oscuro.
 ### Criterios de aceptación (obligatorios)
-- AC-1: Consulta de preferencias devuelve valores vigentes incluido el tema visual.
-- AC-2: Actualización con valores admitidos se guarda y aplica en consultas posteriores.
-- AC-3: Selección de tema claro u oscuro se guarda y persiste para futuras sesiones.
-- AC-4: Valor no admitido, incluido tema distinto de claro u oscuro, se rechaza como no válido.
-- AC-5: Estudiante sin sesión recibe rechazo indicando que debe autenticarse.
-- AC-6: Preferencias aisladas por estudiante; cambios de uno no afectan a otro.
+- AC-1: Estudiante autenticado consulta preferencias; sistema devuelve valores vigentes incluido tema visual.
+- AC-2: Estudiante autenticado actualiza preferencias con valores admitidos; sistema guarda y aplica en consultas posteriores.
+- AC-3: Estudiante selecciona tema claro u oscuro; sistema guarda y persiste para futuras sesiones.
+- AC-4: Preferencia con valor no admitido, incluido tema distinto de claro u oscuro; sistema rechaza e informa valor no válido.
+- AC-5: Estudiante sin sesión; sistema rechaza consulta o actualización e informa que debe autenticarse.
+- AC-6: Preferencias aisladas por Estudiante; cambios de un usuario no afectan a otro.
 ### Cobertura UI obligatoria
-- Vista PreferencesPage (/espacio-personal/preferencias): selector de tema claro/oscuro y demás preferencias básicas.
-- Botón 'Guardar preferencias' consume PATCH /api/acceso_y_espacio_personal_del_estudiante/preferencias.
-- Carga inicial consume GET /api/acceso_y_espacio_personal_del_estudiante/preferencias.
-- El tema seleccionado se aplica visualmente en AppLayout tras guardar.
+- Vista /espacio-personal/preferencias (PreferencesPage): selector de tema claro/oscuro y controles de preferencias básicas.
+- Carga inicial consume GET /api/acceso_y_espacio_personal_del_estudiante/preferences.
+- Botón 'Guardar preferencias' consume PATCH /api/acceso_y_espacio_personal_del_estudiante/preferences.
+- Mensaje de error en español para 422 (valor no válido).
 ### API
-- GET /api/acceso_y_espacio_personal_del_estudiante/preferencias -> 200 preferencias del estudiante autenticado; 401 sin sesión.
-- PATCH /api/acceso_y_espacio_personal_del_estudiante/preferencias -> 200 preferencias actualizadas; 401 sin sesión; 422 valor no admitido.
+- GET /api/acceso_y_espacio_personal_del_estudiante/preferences -> 200 preferencias del estudiante autenticado; 401 sin sesión.
+- PATCH /api/acceso_y_espacio_personal_del_estudiante/preferences -> 200 preferencias actualizadas; 401 sin sesión; 422 valor no admitido.
+- PATCH /api/acceso_y_espacio_personal_del_estudiante/preferences -> 403 si el cuerpo intenta dirigirse a otro student_id.
 ### Datos
-- student_preferences.student_id: clave primaria, FK a students.id.
-- student_preferences.theme: obligatorio, valores admitidos 'claro' u 'oscuro', por defecto 'claro'.
-- student_preferences.language: obligatorio, valor de catálogo admitido.
-- student_preferences.note_format: obligatorio, valor de catálogo admitido.
-- Preferencias creadas por defecto al registrar la cuenta.
+- student_preferences.student_id: PK/FK a students.id, NOT NULL.
+- student_preferences.theme: NOT NULL, valores admitidos 'claro' u 'oscuro', default 'claro'.
+- student_preferences.language: NOT NULL, default 'es'.
+- student_preferences.note_format: NOT NULL, default 'markdown'.
+- Preferencias creadas por defecto al registrar estudiante.
 ### Seguridad
-- Sesión válida obligatoria; 401 antes de cualquier lectura o escritura.
-- Preferencias siempre filtradas por student_id de la sesión.
-- Validación de valores admitidos en backend, no solo en UI.
+- Requiere sesión válida; 401 antes de cualquier búsqueda.
+- student_id derivado exclusivamente de la sesión.
+- Un estudiante no puede leer ni modificar preferencias de otro; 403.
 ### Estados
-- preferencias_vigentes -> PATCH válido -> preferencias_actualizadas
-- preferencias_vigentes -> PATCH inválido -> preferencias_vigentes (sin mutación)
+- preferences_loaded -> PATCH válido -> preferences_updated
+- preferences_loaded -> PATCH tema inválido -> 422 sin mutación
+- preferences_loaded -> PATCH tema 'oscuro' -> persistido para futuras sesiones
 ### Tests obligatorios
 - test_req_06_ac1_get_preferences_positive
-- test_req_06_ac2_update_preferences_persists
+- test_req_06_ac2_update_preferences_positive
 - test_req_06_ac3_theme_persists_across_sessions
 - test_req_06_ac4_invalid_theme_rejected
-- test_req_06_ac4_invalid_language_or_format_rejected
 - test_req_06_ac5_unauthenticated_preferences_rejected
-- test_req_06_ac6_preferences_isolated_between_students
-- test_ui_req_06_preferences_theme_flow
+- test_req_06_ac6_preferences_isolated_per_student
+- test_ui_req_06_preferences_theme_toggle_flow
 ### Casos de error
-- GET preferencias sin sesión: 401 con detalle en español indicando que debe autenticarse
-- PATCH preferencias sin sesión: 401 con detalle en español y sin mutación
-- PATCH con tema distinto de claro u oscuro: 422 con detalle 'El valor no es válido' y sin mutación
-- PATCH con idioma o formato de apunte no admitido: 422 con detalle 'El valor no es válido' y sin mutación
-- PATCH de preferencias de otro estudiante: 403 con detalle de permiso denegado y sin mutación
+- Sin sesión en GET /preferences: 401 con detail 'Debe autenticarse'
+- Sin sesión en PATCH /preferences: 401 con detail 'Debe autenticarse'
+- Tema visual distinto de claro u oscuro: 422 con detail 'El valor no es válido'
+- Intento de leer preferencias de otro estudiante: 403 con detail 'No tiene permiso para acceder a esos datos'
+- Intento de modificar preferencias de otro estudiante: 403 con detail 'No tiene permiso para acceder a esos datos'
 
-## REQ-07: Garantizar que el espacio personal de cada estudiante esté aislado y solo acceda a sus propios datos.
+## REQ-07: Garantizar que el espacio personal del estudiante esté aislado y solo él acceda a sus datos.
 ### Criterios de aceptación (obligatorios)
-- AC-1: Consulta del espacio personal devuelve únicamente datos de la identidad autenticada.
-- AC-2: Intento de consultar o modificar datos de otro estudiante se rechaza con permiso denegado.
-- AC-3: Solicitud sin sesión válida se rechaza indicando que debe autenticarse.
-- AC-4: Toda materia, subdivisión y apunte se asocia al estudiante propietario.
+- AC-1: Estudiante autenticado solicita información de su espacio; sistema devuelve solo datos de su identidad.
+- AC-2: Estudiante intenta consultar o modificar información de otro Estudiante; sistema rechaza e informa falta de permiso.
+- AC-3: Solicitud a recurso del espacio sin sesión válida; sistema rechaza e informa que debe autenticarse.
+- AC-4: Toda materia, subdivisión y apunte se asocia a la identidad del Estudiante propietario; ningún otro usuario puede consultarlos ni modificarlos.
 ### Cobertura UI obligatoria
-- Vista SpacePage (/espacio-personal): muestra datos del espacio personal del estudiante autenticado.
-- Consume GET /api/acceso_y_espacio_personal_del_estudiante/espacio.
-- Estado vacío con data-testid cuando no hay contenido asociado.
+- Vista /espacio-personal (SpacePage): panel del espacio personal que consume GET /api/acceso_y_espacio_personal_del_estudiante/space.
+- Mensaje de error en español para 401 y 403.
+- Redirección a /login cuando no hay sesión válida.
 ### API
-- GET /api/acceso_y_espacio_personal_del_estudiante/espacio -> 200 datos del espacio del estudiante autenticado; 401 sin sesión.
-- GET /api/acceso_y_espacio_personal_del_estudiante/espacio/{student_id} -> 403 si student_id no coincide con la sesión; 404 solo si autorizado y no existe.
-- GET /api/acceso_y_espacio_personal_del_estudiante/profile/{student_id} -> 403 si student_id no coincide con la sesión; 404 solo si autorizado y no existe.
+- GET /api/acceso_y_espacio_personal_del_estudiante/space -> 200 datos del espacio del estudiante autenticado; 401 sin sesión.
+- GET /api/acceso_y_espacio_personal_del_estudiante/space/{student_id} -> 403 si student_id no coincide con la sesión; 401 sin sesión.
+- PATCH /api/acceso_y_espacio_personal_del_estudiante/space/{student_id} -> 403 si student_id no coincide con la sesión; 401 sin sesión.
 ### Datos
-- Toda entidad académica incluye student_id obligatorio con FK a students.id.
-- Consultas de espacio filtradas por student_id de la sesión.
-- Índices por student_id para consultas aisladas.
+- Todos los recursos del espacio referencian students.id como propietario.
+- Consultas filtradas por student_id de la sesión activa.
+- No se expone información de otros estudiantes en respuestas.
 ### Seguridad
-- Autorización en backend; 403 antes de comprobar existencia de otro estudiante.
-- Nunca confiar en cabeceras tipo X-Actor-Id ni en localStorage para autorización.
-- Sesión validada en cada solicitud al espacio personal.
+- Requiere sesión válida; 401 antes de cualquier búsqueda.
+- Autorización por propietario en backend; 403 antes de 404.
+- Nunca confiar en student_id del cliente para autorización.
 ### Estados
-- sesión_activa -> solicitud_propia -> acceso_permitido
-- sesión_activa -> solicitud_ajena -> acceso_denegado (403)
-- sin_sesión -> solicitud_espacio -> rechazo (401)
+- space_requested -> sesión válida y propietario -> space_returned
+- space_requested -> sesión válida y otro propietario -> 403 sin mutación
+- space_requested -> sin sesión -> 401 sin mutación
 ### Tests obligatorios
 - test_req_07_ac1_space_returns_own_data
-- test_req_07_ac2_foreign_student_id_forbidden
-- test_req_07_ac2_foreign_id_returns_403_before_404
+- test_req_07_ac2_cross_student_access_forbidden
 - test_req_07_ac3_unauthenticated_space_rejected
-- test_req_07_ac4_academic_entities_scoped_to_owner
-- test_req_07_spoofed_actor_header_rejected
-- test_ui_req_07_space_view_flow
+- test_req_07_ac4_resources_owned_by_student
+- test_ui_req_07_space_isolation_flow
 ### Casos de error
-- GET espacio sin sesión: 401 con detalle en español indicando que debe autenticarse
-- GET espacio/{student_id} con id de otro estudiante: 403 con detalle de permiso denegado, sin revelar existencia
-- GET espacio/{student_id} con id propio inexistente: 404 con detalle de recurso no encontrado
-- Cabecera X-Actor-Id falsificada: 403 o 401; nunca acceso a datos ajenos
+- Sin sesión en GET /space: 401 con detail 'Debe autenticarse'
+- Consulta de espacio de otro estudiante: 403 con detail 'No tiene permiso para acceder a esos datos'
+- Modificación de espacio de otro estudiante: 403 con detail 'No tiene permiso para acceder a esos datos'
+- Recurso inexistente con sesión válida: 404 sin exponer datos de otro usuario
 
-## REQ-08: Exponer de forma consistente la identidad y la sesión del estudiante para los módulos dependientes mediante endpoints locales seguros.
+## REQ-08: Exponer identidad y sesión de forma consistente para los módulos dependientes.
 ### Criterios de aceptación (obligatorios)
-- AC-1: Módulo dependiente obtiene el identificador único de la cuenta de la sesión activa.
-- AC-2: Operación sin sesión válida se rechaza indicando que se requiere autenticación.
-- AC-3: La misma identidad de estudiante se mantiene en todas las solicitudes de la sesión.
-- AC-4: Identidad y sesión se exponen mediante endpoints locales seguros, sin servicios externos obligatorios.
+- AC-1: Módulo dependiente solicita identidad; sistema proporciona id único de la cuenta de la sesión activa.
+- AC-2: Módulo dependiente opera sin sesión válida; sistema rechaza e informa que se requiere autenticación.
+- AC-3: Mientras la sesión esté activa, sistema mantiene la misma identidad en todas las solicitudes.
+- AC-4: Identidad y sesión expuestas mediante endpoints locales seguros, sin dependencias externas obligatorias.
 ### Cobertura UI obligatoria
-- AuthContext expone la identidad del estudiante autenticado a las vistas del módulo.
-- AppLayout consume GET /api/acceso_y_espacio_personal_del_estudiante/auth/me para resolver la sesión.
-- Redirección a /login cuando la sesión no es válida.
+- Vista /espacio-personal (SpacePage) y AppLayout consumen GET /api/acceso_y_espacio_personal_del_estudiante/auth/me para mostrar identidad de la sesión.
+- AuthContext mantiene la identidad del estudiante durante la sesión activa.
 ### API
-- GET /api/acceso_y_espacio_personal_del_estudiante/auth/me -> 200 identidad del estudiante autenticado; 401 sin sesión.
-- GET /api/acceso_y_espacio_personal_del_estudiante/sesion -> 200 identidad de la sesión activa; 401 sin sesión.
+- GET /api/acceso_y_espacio_personal_del_estudiante/auth/me -> 200 datos del estudiante autenticado; 401 sin sesión.
 - POST /api/acceso_y_espacio_personal_del_estudiante/auth/logout -> 204 invalida solo la sesión actual; 401 sin sesión.
+- GET /api/acceso_y_espacio_personal_del_estudiante/auth/me -> 401 tras logout con la sesión invalidada.
 ### Datos
-- sessions.student_id: FK obligatoria a students.id.
-- sessions.token_hash: único, almacenado como hash.
-- sessions.expires_at: obligatorio; sesión inválida tras expiración o revocación.
-- sessions.revoked_at: nulo mientras la sesión esté activa.
+- sessions.student_id: FK a students.id, NOT NULL.
+- sessions.token_hash: NOT NULL, único.
+- sessions.expires_at: NOT NULL; sesión inválida tras expiración o revocación.
+- sessions.revoked_at: NULLABLE; se establece en logout.
 ### Seguridad
-- Dependencia get_current_auth/get_current_session valida sesión en cada solicitud.
-- 401 antes de cualquier búsqueda de recurso.
-- Tokens firmados o sesión de servidor; nunca autorización desde cliente.
-- Logout revoca únicamente la sesión actual.
+- Identidad derivada exclusivamente de la sesión activa.
+- 401 antes de cualquier búsqueda cuando no hay sesión válida.
+- Endpoints locales; sin dependencias externas obligatorias.
+- Token de sesión nunca expuesto en logs ni respuestas de error.
 ### Estados
-- sesión_activa -> logout -> sesión_revocada
-- sesión_activa -> expiración -> sesión_inválida
-- sin_sesión -> solicitud_identidad -> rechazo (401)
+- session_active -> solicitud dependiente -> identity_returned
+- session_active -> logout -> session_revoked
+- session_revoked -> solicitud dependiente -> 401
 ### Tests obligatorios
-- test_req_08_ac1_identity_endpoint_returns_student_id
-- test_req_08_ac2_dependent_module_without_session_rejected
-- test_req_08_ac3_identity_stable_across_requests
-- test_req_08_ac4_local_endpoints_no_external_dependency
-- test_req_08_logout_revokes_only_current_session
-- test_ui_req_08_auth_context_identity_flow
+- test_req_08_ac1_identity_from_active_session
+- test_req_08_ac2_dependent_without_session_rejected
+- test_req_08_ac3_identity_consistent_across_requests
+- test_req_08_ac4_local_secure_endpoints
+- test_ui_req_08_session_identity_flow
 ### Casos de error
-- GET auth/me sin sesión: 401 con detalle en español indicando que debe autenticarse
-- GET sesion con token revocado: 401 con detalle en español
-- POST logout sin sesión: 401 con detalle en español y sin mutación
-- GET auth/me tras logout: 401 con detalle en español
+- Módulo dependiente sin sesión válida: 401 con detail 'Debe autenticarse'
+- Sesión expirada: 401 con detail 'Debe autenticarse'
+- Sesión revocada tras logout: 401 con detail 'Debe autenticarse'
+- Token manipulado: 401 con detail 'Debe autenticarse'
 
 ## Contrato de calidad
 - Perfil: high
@@ -363,73 +350,49 @@
 - Tests de componentes: sí
 - Tests de integración backend: sí
 - Seguridad backend: sí (autoridad: backend)
-- E2E: sí (registro-y-acceso-al-espacio, login-con-nombre-de-usuario-y-cierre-de-sesion, actualizacion-de-perfil-y-preferencias-de-tema, errores-de-credenciales-y-acceso-no-autorizado)
+- E2E: sí (registro-y-acceso-al-espacio, actualizacion-de-perfil-y-preferencias, cierre-de-sesion-y-acceso-denegado)
 
 ## Interfaz y flujos E2E
 - Rutas UI: /, /registro, /login, /espacio-personal, /espacio-personal/perfil, /espacio-personal/preferencias
 - Flujo `registro-y-acceso-al-espacio` (REQ-01):
-  - api (path=/setup, method=POST, body={"email": "admin@example.com", "password": "AdminPass123"})
   - goto (path=/registro)
-  - fill (testId=register-email, value=estudiante1@example.com)
-  - fill (testId=register-username, value=estudiante_uno)
-  - fill (testId=register-password, value=Estudiante123)
-  - select (testId=register-academic-unit, value=secundaria)
+  - fill (label=Correo electrónico, value=lucia.martinez@example.com)
+  - fill (label=Nombre de usuario, value=lucia_martinez)
+  - fill (label=Contraseña, value=ClaveSegura2024)
+  - fill (label=Unidad académica, value=Facultad de Ingeniería)
   - click (role=button, name=Registrarse)
-  - expect_url (path=/login)
-  - fill (testId=login-identifier, value=estudiante1@example.com)
-  - fill (testId=login-password, value=Estudiante123)
+  - expect_url (value=/login)
+  - fill (label=Correo o nombre de usuario, value=lucia.martinez@example.com)
+  - fill (label=Contraseña, value=ClaveSegura2024)
   - click (role=button, name=Iniciar sesión)
-  - expect_url (path=/espacio-personal)
-  - expect_visible (testId=space-header)
-- Flujo `login-con-nombre-de-usuario-y-cierre-de-sesion` (REQ-02):
-  - api (path=/setup, method=POST, body={"email": "admin@example.com", "password": "AdminPass123"})
-  - api (path=/auth/logout, method=POST)
-  - goto (path=/login)
-  - fill (testId=login-identifier, value=estudiante_uno)
-  - fill (testId=login-password, value=Estudiante123)
-  - click (role=button, name=Iniciar sesión)
-  - expect_url (path=/espacio-personal)
-  - expect_visible (testId=space-header)
-  - click (role=button, name=Cerrar sesión)
-  - expect_url (path=/login)
-  - goto (path=/espacio-personal)
-  - expect_url (path=/login)
-- Flujo `actualizacion-de-perfil-y-preferencias-de-tema` (REQ-05):
-  - api (path=/setup, method=POST, body={"email": "admin@example.com", "password": "AdminPass123"})
-  - api (path=/auth/logout, method=POST)
-  - goto (path=/login)
-  - fill (testId=login-identifier, value=estudiante1@example.com)
-  - fill (testId=login-password, value=Estudiante123)
-  - click (role=button, name=Iniciar sesión)
-  - expect_url (path=/espacio-personal)
+  - expect_url (value=/espacio-personal)
+  - expect_visible (testId=espacio-personal-titulo)
+- Flujo `actualizacion-de-perfil-y-preferencias` (REQ-05):
   - goto (path=/espacio-personal/perfil)
-  - fill (testId=profile-full-name, value=Estudiante Uno Actualizado)
-  - select (testId=profile-academic-unit, value=universidad)
+  - expect_visible (testId=perfil-formulario)
+  - fill (label=Unidad académica, value=Facultad de Ciencias Exactas)
   - click (role=button, name=Guardar cambios)
-  - expect_text (text=Perfil actualizado)
+  - expect_text (value=Perfil actualizado correctamente)
   - goto (path=/espacio-personal/preferencias)
-  - select (testId=preferences-theme, value=oscuro)
+  - expect_visible (testId=preferencias-formulario)
+  - select (label=Tema visual, value=oscuro)
   - click (role=button, name=Guardar preferencias)
-  - expect_text (text=Preferencias guardadas)
-  - goto (path=/espacio-personal/preferencias)
-  - expect_visible (testId=preferences-theme)
-- Flujo `errores-de-credenciales-y-acceso-no-autorizado` (REQ-02):
-  - api (path=/setup, method=POST, body={"email": "admin@example.com", "password": "AdminPass123"})
-  - api (path=/auth/logout, method=POST)
-  - goto (path=/login)
-  - fill (testId=login-identifier, value=noexiste@example.com)
-  - fill (testId=login-password, value=PasswordIncorrecta1)
-  - click (role=button, name=Iniciar sesión)
-  - expect_text (text=Credenciales no válidas)
+  - expect_text (value=Preferencias guardadas correctamente)
+- Flujo `cierre-de-sesion-y-acceso-denegado` (REQ-03):
   - goto (path=/espacio-personal)
-  - expect_url (path=/login)
+  - expect_visible (testId=espacio-personal-titulo)
+  - click (role=button, name=Cerrar sesión)
+  - expect_url (value=/login)
+  - goto (path=/espacio-personal)
+  - expect_url (value=/login)
+  - expect_text (value=Debes iniciar sesión)
 
 ## Reglas transversales
-- Sesión firmada emitida y validada solo en backend
-- Aislamiento estricto por student_id en toda consulta
-- Contraseñas con hash Argon2/bcrypt nunca expuestas
-- Migraciones Alembic; PostgreSQL en producción
-- Auditoría de registro, login, logout y cambios
-- Errores de credenciales idénticos sin filtrar causa
-- Validación de email, username y unidad académica
-- Tema visual restringido a claro u oscuro
+- Sesión con token firmado emitido y validado solo en backend
+- Aislamiento estricto por estudiante en perfil, preferencias y espacio
+- Contraseñas con hash seguro y nunca expuestas en respuestas
+- Persistencia PostgreSQL con migraciones Alembic, sin create_all
+- Registro de auditoría de acciones sensibles de cuenta
+- Errores de autenticación idénticos sin revelar el dato fallido
+- Unidad académica como texto libre, admite valor vacío
+- Tipado estricto TypeScript y validación de esquemas en backend

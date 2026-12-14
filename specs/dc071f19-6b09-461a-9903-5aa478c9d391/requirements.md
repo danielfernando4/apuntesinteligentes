@@ -12,9 +12,10 @@ Como Estudiante, quiero crear una cuenta personal con mi correo electrónico, no
 4. Si el nombre de usuario ya está registrado en otra cuenta, el sistema debe rechazar el registro e informar que el nombre de usuario ya está en uso.
 5. Si el nombre de usuario está vacío o no cumple el formato admitido, el sistema debe rechazar el registro e informar que el nombre de usuario no es válido.
 6. Si la contraseña está vacía, el sistema debe rechazar el registro e informar que la contraseña es obligatoria.
-7. Si la unidad académica está vacía o no corresponde a un valor admitido, el sistema debe rechazar el registro e informar que la unidad académica no es válida.
-8. Cuando el registro se completa correctamente, el sistema debe almacenar la contraseña de forma protegida y no exponerla en ninguna respuesta.
-9. Como regla general, el sistema debe asociar toda cuenta creada al tipo de usuario Estudiante, único tipo de cuenta admitido.
+7. La unidad académica debe ser un campo de texto libre que el Estudiante escribe durante el registro, sin selección de valores predefinidos.
+8. Si el Estudiante deja la unidad académica en blanco, el sistema debe permitir completar el registro y almacenar la unidad académica como valor vacío.
+9. Cuando el registro se completa correctamente, el sistema debe almacenar la contraseña de forma protegida y no exponerla en ninguna respuesta.
+10. Como regla general, el sistema debe asociar toda cuenta creada al tipo de usuario Estudiante, único tipo de cuenta admitido.
 
 ### Requisito 2: Inicio de sesión
 Como Estudiante, quiero iniciar sesión con mi correo electrónico o mi nombre de usuario y contraseña, para acceder a mi espacio privado de apuntes.
@@ -53,9 +54,10 @@ Como Estudiante, quiero actualizar mis datos personales básicos, para mantener 
 3. Si el Estudiante intenta actualizar su correo electrónico a un formato no válido, el sistema debe rechazar el cambio e informar que el correo no es válido.
 4. Si el Estudiante intenta actualizar su nombre de usuario a uno que ya está registrado en otra cuenta, el sistema debe rechazar el cambio e informar que el nombre de usuario ya está en uso.
 5. Si el Estudiante intenta actualizar su nombre de usuario a un valor vacío o con formato no admitido, el sistema debe rechazar el cambio e informar que el nombre de usuario no es válido.
-6. Si el Estudiante intenta actualizar su unidad académica a un valor vacío o no admitido, el sistema debe rechazar el cambio e informar que la unidad académica no es válida.
-7. Si el Estudiante no ha iniciado sesión, el sistema debe rechazar la actualización e informar que debe autenticarse.
-8. Como regla general, el sistema debe permitir que cada Estudiante actualice únicamente su propio perfil y nunca el de otro usuario.
+6. La unidad académica debe ser un campo de texto libre que el Estudiante escribe, sin selección de valores predefinidos.
+7. Si el Estudiante deja la unidad académica en blanco al actualizar su perfil, el sistema debe aceptar el cambio y almacenar la unidad académica como valor vacío.
+8. Si el Estudiante no ha iniciado sesión, el sistema debe rechazar la actualización e informar que debe autenticarse.
+9. Como regla general, el sistema debe permitir que cada Estudiante actualice únicamente su propio perfil y nunca el de otro usuario.
 
 ### Requisito 6: Gestión de preferencias básicas
 Como Estudiante, quiero consultar y actualizar mis preferencias básicas de uso, incluida la selección del tema visual claro u oscuro, para adaptar mi espacio personal a mi forma de trabajar.

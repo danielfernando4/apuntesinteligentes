@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { AlertCircle, AtSign, CheckCircle2, Mail, Save, School, User } from 'lucide-react';
 import { apiRequest } from '@/api/client';
 import {
-  ACADEMIC_UNITS,
   errorMessage,
   extractFieldErrors,
   MODULE_API,
@@ -18,7 +17,7 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
-  const [academicUnit, setAcademicUnit] = useState('secundaria');
+  const [academicUnit, setAcademicUnit] = useState('');
   const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -29,7 +28,7 @@ export default function ProfilePage() {
   const applyProfile = (profile: StudentProfile) => {
     setEmail(profile.email);
     setUsername(profile.username || '');
-    setAcademicUnit(profile.academic_unit || 'secundaria');
+    setAcademicUnit(profile.academic_unit ?? '');
     setFullName(profile.full_name || '');
   };
 
@@ -67,7 +66,7 @@ export default function ProfilePage() {
     event.preventDefault();
     const trimmedEmail = email.trim().toLowerCase();
     const trimmedUsername = username.trim().toLowerCase();
-    const trimmedUnit = academicUnit.trim().toLowerCase();
+    const trimmedUnit = academicUnit.trim();
     const errors: Record<string, string> = {};
     if (!trimmedEmail || !EMAIL_PATTERN.test(trimmedEmail)) {
       errors.email = 'El correo no es válido';
@@ -75,13 +74,10 @@ export default function ProfilePage() {
     if (!trimmedUsername || !USERNAME_PATTERN.test(trimmedUsername)) {
       errors.username = 'El nombre de usuario no es válido';
     }
-    if (!trimmedUnit || !(ACADEMIC_UNITS as readonly string[]).includes(trimmedUnit)) {
-      errors.academic_unit = 'La unidad académica no es válida';
-    }
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       setMessageKind('error');
-      setMessage(errors.email || errors.username || errors.academic_unit);
+      setMessage(errors.email || errors.username);
       return;
     }
     setFieldErrors({});
@@ -170,7 +166,7 @@ export default function ProfilePage() {
             Cargando perfil...
           </p>
         ) : (
-          <form noValidate onSubmit={handleSubmit} className="space-y-5">
+          <form noValidate data-testid="perfil-formulario" onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label htmlFor="perfil-full-name" className="block text-sm font-medium text-slate-700 mb-1">
                 Nombre completo
@@ -237,19 +233,18 @@ export default function ProfilePage() {
               </label>
               <div className="relative">
                 <School className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                <select
+                <input
                   id="perfil-academic-unit"
                   data-testid="profile-academic-unit"
                   name="academic_unit"
+                  type="text"
                   value={academicUnit}
                   onChange={(event) => setAcademicUnit(event.target.value)}
-                  className="w-full appearance-none rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                >
-                  <option value="primaria">Primaria</option>
-                  <option value="secundaria">Secundaria</option>
-                  <option value="universidad">Universidad</option>
-                </select>
+                  placeholder="Ej. Facultad de Ingeniería"
+                  className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+                />
               </div>
+              <p className="text-xs text-slate-400 mt-1">Campo opcional de texto libre.</p>
               {fieldErrors.academic_unit ? (
                 <p className="text-xs text-red-600 mt-1">{fieldErrors.academic_unit}</p>
               ) : null}

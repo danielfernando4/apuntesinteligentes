@@ -42,7 +42,7 @@ def _register(
     return response.json()
 
 
-def test_req_04_ac1_positive_get_own_profile_returns_fields(client, register_student):
+def test_req_04_ac1_positive_get_own_profile(client, register_student):
     student = register_student(
         "perfil@example.com",
         full_name="Ana García",
@@ -65,13 +65,13 @@ def test_req_04_ac1_positive_get_own_profile_returns_fields(client, register_stu
     assert alias.json()["username"] == "perfil_user"
 
 
-def test_req_04_ac2_negative_get_profile_without_session_401(client):
+def test_req_04_ac2_negative_profile_without_session_401(client):
     response = client.get(f"{API}/profile")
     assert response.status_code == 401
     assert response.json()["detail"] == "Debe autenticarse"
 
 
-def test_req_04_ac3_negative_get_other_student_profile_403(client, register_student):
+def test_req_04_ac3_negative_profile_other_student_403(client, register_student):
     _register(client, "uno@example.com")
     other = _register(client, "otro@example.com")
     login_client(client, "uno@example.com")
@@ -181,7 +181,7 @@ def test_req_05_ac4_duplicate_username_conflict(client, register_student):
     assert client.get(f"{API}/perfil").json()["username"] == "usuario_uno"
 
 
-def test_req_05_ac5_invalid_username(client, register_student):
+def test_req_05_ac5_invalid_username_format(client, register_student):
     register_student("usuario.invalido@example.com", username="usuario_valido")
     login_client(client, "usuario.invalido@example.com")
     for value in ("", "ab", "con espacio", "con-guion"):
@@ -191,23 +191,38 @@ def test_req_05_ac5_invalid_username(client, register_student):
     assert client.get(f"{API}/perfil").json()["username"] == "usuario_valido"
 
 
-def test_req_05_ac6_invalid_academic_unit(client, register_student):
-    register_student("unidad.invalida@example.com")
-    login_client(client, "unidad.invalida@example.com")
-    for value in ("", "colegio"):
+def test_req_05_ac6_academic_unit_free_text(client, register_student):
+    register_student("unidad.libre@example.com")
+    login_client(client, "unidad.libre@example.com")
+    for value in ("colegio", "Facultad de Ingeniería"):
         response = client.patch(f"{API}/perfil", json={"academic_unit": value})
-        assert response.status_code == 422
-        assert response.json()["detail"] == "La unidad académica no es válida"
-    assert client.get(f"{API}/perfil").json()["academic_unit"] == "secundaria"
+        assert response.status_code == 200
+        assert response.json()["academic_unit"] == value
+        assert client.get(f"{API}/perfil").json()["academic_unit"] == value
 
 
-def test_req_05_ac7_unauthenticated_update_rejected(client):
+def test_req_05_ac7_empty_academic_unit_accepted(client, register_student):
+    student = register_student("unidad.vacia.perfil@example.com")
+    login_client(client, "unidad.vacia.perfil@example.com")
+    response = client.patch(f"{API}/perfil", json={"academic_unit": ""})
+    assert response.status_code == 200
+    assert response.json()["academic_unit"] == ""
+    db = SessionLocal()
+    try:
+        stored = db.get(Student, uuid.UUID(student["id"]))
+        assert stored.academic_unit == ""
+    finally:
+        db.close()
+    assert client.get(f"{API}/perfil").json()["academic_unit"] == ""
+
+
+def test_req_05_ac8_unauthenticated_update_rejected(client):
     response = client.patch(f"{API}/perfil", json={"full_name": "Sin Sesión"})
     assert response.status_code == 401
     assert response.json()["detail"]
 
 
-def test_req_05_ac8_cannot_update_other_profile(client, register_student):
+def test_req_05_ac9_cannot_update_other_profile(client, register_student):
     _register(client, "propia@example.com")
     other = _register(client, "ajena@example.com", full_name="Otro", username="ajena_user")
     login_client(client, "propia@example.com")
@@ -235,7 +250,7 @@ def test_req_06_ac1_get_preferences_positive(client, register_student):
     assert response.json() == {"theme": "claro", "language": "es", "note_format": "markdown"}
 
 
-def test_req_06_ac2_update_preferences_persists(client, register_student):
+def test_req_06_ac2_update_preferences_positive(client, register_student):
     register_student("prefs2@example.com")
     login_client(client, "prefs2@example.com")
     response = client.patch(
@@ -295,7 +310,7 @@ def test_req_06_ac5_unauthenticated_preferences_rejected(client):
     assert client.patch(f"{API}/preferencias", json={"theme": "oscuro"}).status_code == 401
 
 
-def test_req_06_ac6_preferences_isolated_between_students(client, register_student):
+def test_req_06_ac6_preferences_isolated_per_student(client, register_student):
     _register(client, "aislado1@example.com")
     _register(client, "aislado2@example.com")
     with TestClient(app) as first:
@@ -353,7 +368,7 @@ def test_req_07_ac1_space_returns_own_data(client, register_student):
     assert data["counts"] == {"materias": 0, "subdivisiones": 0, "apuntes": 0}
 
 
-def test_req_07_ac2_foreign_student_id_forbidden(client, register_student):
+def test_req_07_ac2_cross_student_access_forbidden(client, register_student):
     _register(client, "propio@example.com")
     other = _register(client, "ajeno@example.com")
     login_client(client, "propio@example.com")
@@ -380,7 +395,7 @@ def test_req_07_ac3_unauthenticated_space_rejected(client):
     assert other.status_code == 401
 
 
-def test_req_07_ac4_academic_entities_scoped_to_owner(client, register_student):
+def test_req_07_ac4_resources_owned_by_student(client, register_student):
     first = register_student("scoped1@example.com")
     second = register_student("scoped2@example.com")
     login_client(client, "scoped1@example.com")

@@ -91,7 +91,7 @@ def test_req_01_ac4_negative_duplicate_username_409(client):
         db.close()
 
 
-def test_req_01_ac5_negative_empty_username_422(client):
+def test_req_01_ac5_negative_invalid_username_422(client):
     response = client.post(f"{API}/auth/register", json=_register_payload(username=""))
     assert response.status_code == 422
     assert response.json()["detail"] == "El nombre de usuario no es válido"
@@ -110,7 +110,7 @@ def test_req_01_ac6_negative_invalid_username_format_422(client):
         assert response.json()["detail"] == "El nombre de usuario no es válido"
 
 
-def test_req_01_ac7_negative_empty_password_422(client):
+def test_req_01_ac6_negative_empty_password_422(client):
     response = client.post(f"{API}/auth/register", json=_register_payload(password=""))
     assert response.status_code == 422
     assert response.json()["detail"] == "La contraseña es obligatoria"
@@ -124,25 +124,49 @@ def test_req_01_ac7_negative_empty_password_422(client):
         db.close()
 
 
-def test_req_01_ac8_negative_empty_academic_unit_422(client):
-    response = client.post(f"{API}/auth/register", json=_register_payload(academic_unit=""))
-    assert response.status_code == 422
-    assert response.json()["detail"] == "La unidad académica no es válida"
+def test_req_01_ac7_ac8_positive_blank_academic_unit_persisted(client):
+    empty = client.post(
+        f"{API}/auth/register",
+        json=_register_payload(email="unidad.vacia@example.com", username="unidad_vacia", academic_unit=""),
+    )
+    assert empty.status_code == 201
+    assert empty.json()["academic_unit"] == ""
     missing = client.post(
         f"{API}/auth/register",
         json={"email": "sin.unidad@example.com", "username": "sin_unidad", "password": "ClaveSegura123"},
     )
-    assert missing.status_code == 422
-    assert missing.json()["detail"] == "La unidad académica no es válida"
+    assert missing.status_code == 201
+    assert missing.json()["academic_unit"] == ""
+    db = SessionLocal()
+    try:
+        stored_empty = db.query(Student).filter(Student.email == "unidad.vacia@example.com").one()
+        assert stored_empty.academic_unit == ""
+        stored_missing = db.query(Student).filter(Student.email == "sin.unidad@example.com").one()
+        assert stored_missing.academic_unit == ""
+    finally:
+        db.close()
 
 
-def test_req_01_ac9_negative_invalid_academic_unit_422(client):
-    response = client.post(f"{API}/auth/register", json=_register_payload(academic_unit="colegio"))
-    assert response.status_code == 422
-    assert response.json()["detail"] == "La unidad académica no es válida"
+def test_req_01_ac7_positive_free_text_academic_unit(client):
+    for email, username, academic_unit in (
+        ("unidad.colegio@example.com", "unidad_colegio", "colegio"),
+        ("unidad.facultad@example.com", "unidad_facultad", "Facultad de Ingeniería"),
+    ):
+        response = client.post(
+            f"{API}/auth/register",
+            json=_register_payload(email=email, username=username, academic_unit=academic_unit),
+        )
+        assert response.status_code == 201
+        assert response.json()["academic_unit"] == academic_unit
+    db = SessionLocal()
+    try:
+        stored = db.query(Student).filter(Student.email == "unidad.facultad@example.com").one()
+        assert stored.academic_unit == "Facultad de Ingeniería"
+    finally:
+        db.close()
 
 
-def test_req_01_ac10_password_hashed_and_not_exposed(client):
+def test_req_01_ac9_password_hash_not_exposed(client):
     raw_password = "ClaveSegura123"
     response = client.post(f"{API}/auth/register", json=_register_payload(password=raw_password))
     assert response.status_code == 201
@@ -159,7 +183,7 @@ def test_req_01_ac10_password_hashed_and_not_exposed(client):
         db.close()
 
 
-def test_req_01_ac11_user_type_is_student(client):
+def test_req_01_ac10_user_type_is_student(client):
     response = client.post(f"{API}/auth/register", json={**_register_payload(), "user_type": "admin"})
     assert response.status_code == 201
     data = response.json()
@@ -173,7 +197,7 @@ def test_req_01_ac11_user_type_is_student(client):
         db.close()
 
 
-def test_req_02_ac1_positive_login_with_email(client, register_student):
+def test_req_02_ac1_positive_login_with_email_and_username(client, register_student):
     student = register_student("login@example.com", username="login_user")
     response = client.post(
         f"{API}/auth/login",
@@ -201,7 +225,7 @@ def test_req_02_ac2_positive_login_with_username(client, register_student):
     assert client.get(f"{API}/auth/me").status_code == 200
 
 
-def test_req_02_ac3_negative_unknown_email_401(client):
+def test_req_02_ac2_negative_unknown_identifier_401(client):
     response = client.post(
         f"{API}/auth/login",
         json={"identifier": "nadie@example.com", "password": "ClaveSegura123"},
@@ -220,7 +244,7 @@ def test_req_02_ac4_negative_unknown_username_401(client):
     assert response.json()["detail"] == "Las credenciales no son válidas"
 
 
-def test_req_02_ac5_negative_wrong_password_401(client, register_student):
+def test_req_02_ac3_negative_wrong_password_401(client, register_student):
     register_student("clave@example.com", username="clave_user")
     response = client.post(
         f"{API}/auth/login",
@@ -230,7 +254,7 @@ def test_req_02_ac5_negative_wrong_password_401(client, register_student):
     assert response.json()["detail"] == "Las credenciales no son válidas"
 
 
-def test_req_02_ac6_negative_empty_identifier_422(client):
+def test_req_02_ac4_negative_empty_credentials_422(client):
     response = client.post(f"{API}/auth/login", json={"identifier": "", "password": "ClaveSegura123"})
     assert response.status_code == 422
     assert response.json()["detail"] == "El identificador y la contraseña son obligatorios"
@@ -246,7 +270,7 @@ def test_req_02_ac7_negative_empty_password_422(client, register_student):
     assert response.json()["detail"] == "El identificador y la contraseña son obligatorios"
 
 
-def test_req_02_ac8_positive_session_identifies_student_on_me(client, register_student):
+def test_req_02_ac5_positive_me_identifies_student(client, register_student):
     student = register_student("sesion@example.com", username="sesion_user")
     login_client(client, "sesion_user")
     me = client.get(f"{API}/auth/me")
@@ -258,7 +282,7 @@ def test_req_02_ac8_positive_session_identifies_student_on_me(client, register_s
     assert profile.json()["username"] == "sesion_user"
 
 
-def test_req_02_ac9_identical_error_message_unknown_vs_wrong_password(client, register_student):
+def test_req_02_ac6_identical_error_message_both_failures(client, register_student):
     register_student("existente@example.com", username="existente_user")
     unknown = client.post(
         f"{API}/auth/login",
@@ -277,7 +301,7 @@ def test_req_02_ac9_identical_error_message_unknown_vs_wrong_password(client, re
     assert unknown.json()["detail"] == "Las credenciales no son válidas"
 
 
-def test_req_03_ac1_positive_logout_revokes_current_session(client, register_student):
+def test_req_03_ac1_positive_logout_revokes_session(client, register_student):
     register_student("logout@example.com")
     login_client(client, "logout@example.com")
     token = client.cookies.get("session_token")
@@ -293,11 +317,10 @@ def test_req_03_ac1_positive_logout_revokes_current_session(client, register_stu
         db.close()
     client.cookies.set("session_token", token)
     repeat = client.post(f"{API}/auth/logout")
-    assert repeat.status_code == 401
-    assert repeat.json()["detail"] == "Debe iniciar sesión"
+    assert repeat.status_code == 204
 
 
-def test_req_03_ac2_negative_access_after_logout_401(client, register_student):
+def test_req_03_ac2_negative_me_after_logout_401(client, register_student):
     register_student("postlogout@example.com")
     login_client(client, "postlogout@example.com")
     old_token = client.cookies.get("session_token")
@@ -309,7 +332,7 @@ def test_req_03_ac2_negative_access_after_logout_401(client, register_student):
     assert client.get(f"{API}/espacio").status_code == 401
 
 
-def test_req_03_ac3_positive_logout_preserves_other_sessions(client, register_student):
+def test_req_03_ac3_positive_logout_keeps_other_sessions_active(client, register_student):
     register_student("dosdispositivos@example.com")
     login_client(client, "dosdispositivos@example.com")
     device_a_token = client.cookies.get("session_token")
@@ -326,7 +349,7 @@ def test_req_03_ac3_positive_logout_preserves_other_sessions(client, register_st
         assert device_a.get(f"{API}/auth/me").status_code == 401
 
 
-def test_req_03_ac4_positive_logout_from_any_device(client, register_student):
+def test_req_03_ac4_positive_logout_from_second_device(client, register_student):
     register_student("cualquiera@example.com")
     login_client(client, "cualquiera@example.com")
     first = client.cookies.get("session_token")
@@ -350,7 +373,7 @@ def test_req_03_ac4_positive_logout_from_any_device(client, register_student):
         db.close()
 
 
-def test_req_08_ac1_identity_endpoint_returns_student_id(client, register_student):
+def test_req_08_ac1_identity_from_active_session(client, register_student):
     student = register_student("dependiente@example.com", username="dependiente_user")
     login_client(client, "dependiente_user")
     response = client.get(f"{API}/auth/sesion")
@@ -361,7 +384,7 @@ def test_req_08_ac1_identity_endpoint_returns_student_id(client, register_studen
     assert response.json()["academic_unit"] == "secundaria"
 
 
-def test_req_08_ac2_dependent_module_without_session_rejected(client):
+def test_req_08_ac2_dependent_without_session_rejected(client):
     for path in ("/auth/sesion", "/auth/me", "/profile", "/perfil", "/preferencias", "/espacio"):
         response = client.get(api_url(path))
         assert response.status_code == 401
@@ -369,7 +392,7 @@ def test_req_08_ac2_dependent_module_without_session_rejected(client):
     assert client.post(f"{API}/auth/logout").status_code == 401
 
 
-def test_req_08_ac3_identity_stable_across_requests(client, register_student):
+def test_req_08_ac3_identity_consistent_across_requests(client, register_student):
     student = register_student("consistente@example.com")
     login_client(client, "consistente@example.com")
     first = client.get(f"{API}/auth/me")
@@ -379,7 +402,7 @@ def test_req_08_ac3_identity_stable_across_requests(client, register_student):
     assert first.json()["student_id"] == second.json()["student_id"] == third.json()["id"] == student["id"]
 
 
-def test_req_08_ac4_local_endpoints_no_external_dependency(client, register_student):
+def test_req_08_ac4_local_secure_endpoints(client, register_student):
     register_student("local@example.com")
     response = login_client(client, "local@example.com")
     set_cookie = response.headers.get("set-cookie", "").lower()

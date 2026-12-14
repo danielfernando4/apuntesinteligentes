@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
+from email_validator import EmailNotValidError, validate_email
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -11,7 +12,6 @@ from pydantic import (
     model_validator,
 )
 
-ACADEMIC_UNITS = ("primaria", "secundaria", "universidad")
 USERNAME_PATTERN = r"^[A-Za-z0-9_]{3,30}$"
 
 
@@ -28,18 +28,19 @@ def validate_username_value(value: str | None) -> str:
     return normalized
 
 
-def validate_academic_unit_value(value: str | None) -> str:
-    normalized = (value or "").strip().lower()
-    if not normalized or normalized not in ACADEMIC_UNITS:
-        raise ValueError("La unidad académica no es válida")
-    return normalized
+def normalize_academic_unit_value(value: str | None) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value.strip()
+    return ""
 
 
 class RegisterRequest(BaseModel):
     email: EmailStr = Field(max_length=254)
     username: str = Field(max_length=30)
     password: str = Field(min_length=8, max_length=128)
-    academic_unit: str = Field(max_length=50)
+    academic_unit: str = Field(default="", max_length=50)
     full_name: str | None = Field(default=None, max_length=200)
 
     @field_validator("email", mode="before")
@@ -56,8 +57,8 @@ class RegisterRequest(BaseModel):
 
     @field_validator("academic_unit", mode="before")
     @classmethod
-    def validate_academic_unit(cls, value):
-        return validate_academic_unit_value(value if isinstance(value, str) else None)
+    def normalize_academic_unit(cls, value):
+        return normalize_academic_unit_value(value if isinstance(value, str) else None)
 
     @field_validator("password", mode="before")
     @classmethod
@@ -131,8 +132,8 @@ class SetupRequest(BaseModel):
 
     @field_validator("academic_unit", mode="before")
     @classmethod
-    def validate_setup_academic_unit(cls, value):
-        return validate_academic_unit_value(value if isinstance(value, str) else None)
+    def normalize_setup_academic_unit(cls, value):
+        return normalize_academic_unit_value(value if isinstance(value, str) else None)
 
 
 class StudentOut(BaseModel):
@@ -159,9 +160,16 @@ class ProfileUpdateRequest(BaseModel):
     def normalize_email_field(cls, value):
         if value is None:
             return None
-        if isinstance(value, str):
-            return value.strip().lower()
-        return value
+        if not isinstance(value, str):
+            return value
+        normalized = value.strip().lower()
+        if normalized == "":
+            return ""
+        try:
+            validated = validate_email(normalized, check_deliverability=False)
+        except EmailNotValidError:
+            raise ValueError("El correo no es válido") from None
+        return validated.normalized.lower()
 
     @field_validator("username", mode="before")
     @classmethod
@@ -174,12 +182,10 @@ class ProfileUpdateRequest(BaseModel):
 
     @field_validator("academic_unit", mode="before")
     @classmethod
-    def validate_academic_unit_field(cls, value):
+    def normalize_academic_unit_field(cls, value):
         if value is None:
             return None
-        if not isinstance(value, str) or value.strip() == "":
-            raise ValueError("La unidad académica no es válida")
-        return validate_academic_unit_value(value)
+        return normalize_academic_unit_value(value if isinstance(value, str) else None)
 
     @field_validator("full_name", mode="before")
     @classmethod

@@ -114,10 +114,10 @@ export default function PreferencesPage() {
             Cargando preferencias...
           </p>
         ) : (
-          <form noValidate onSubmit={handleSubmit} className="space-y-5">
+          <form noValidate data-testid="preferencias-formulario" onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label htmlFor="pref-tema" className="block text-sm font-medium text-slate-700 mb-1">
-                Tema de la interfaz
+                Tema visual
               </label>
               <div className="relative">
                 {theme === 'oscuro' ? (

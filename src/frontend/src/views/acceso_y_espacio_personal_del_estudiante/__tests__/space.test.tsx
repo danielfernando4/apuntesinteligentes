@@ -67,7 +67,7 @@ beforeEach(() => {
 });
 
 describe('profile, preferences and space flows', () => {
-  it('test_ui_req_04_profile_view_displays_own_data', async () => {
+  it('test_ui_req_04_profile_page_shows_own_data', async () => {
     vi.mocked(apiRequest).mockImplementation(async (path: string) => {
       if (path === `${BASE}/auth/sesion`) {
         return sessionStudent;
@@ -100,7 +100,7 @@ describe('profile, preferences and space flows', () => {
     expect(await screen.findByText('Debes iniciar sesión nuevamente')).toBeInTheDocument();
   });
 
-  it('test_ui_req_05_profile_form_flow', async () => {
+  it('test_ui_req_05_profile_form_update_flow', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
       const method = (options?.method || 'GET').toUpperCase();
@@ -114,7 +114,7 @@ describe('profile, preferences and space flows', () => {
         return {
           ...profile,
           full_name: 'Estudiante Uno Actualizado',
-          academic_unit: 'universidad',
+          academic_unit: 'Facultad de Ingeniería',
         };
       }
       throw new Error(`Unexpected call ${method} ${path}`);
@@ -122,9 +122,12 @@ describe('profile, preferences and space flows', () => {
 
     renderAt('/espacio-personal/perfil');
     const fullName = await screen.findByTestId('profile-full-name');
+    const academicUnit = screen.getByTestId('profile-academic-unit');
+    expect(academicUnit.tagName).toBe('INPUT');
     await user.clear(fullName);
     await user.type(fullName, 'Estudiante Uno Actualizado');
-    await user.selectOptions(screen.getByTestId('profile-academic-unit'), 'universidad');
+    await user.clear(academicUnit);
+    await user.type(academicUnit, 'Facultad de Ingeniería');
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
     expect(await screen.findByText('Perfil actualizado correctamente')).toBeInTheDocument();
@@ -135,11 +138,45 @@ describe('profile, preferences and space flows', () => {
     expect(JSON.parse(String(patchCall?.[1]?.body))).toEqual({
       email: 'estudiante1@example.com',
       username: 'estudiante_uno',
-      academic_unit: 'universidad',
+      academic_unit: 'Facultad de Ingeniería',
       full_name: 'Estudiante Uno Actualizado',
     });
     expect(screen.getByTestId('profile-full-name')).toHaveValue('Estudiante Uno Actualizado');
-    expect(screen.getByTestId('profile-academic-unit')).toHaveValue('universidad');
+    expect(screen.getByTestId('profile-academic-unit')).toHaveValue('Facultad de Ingeniería');
+  });
+
+  it('test_ui_req_05_profile_empty_academic_unit_accepted', async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
+      const method = (options?.method || 'GET').toUpperCase();
+      if (path === `${BASE}/auth/sesion`) {
+        return sessionStudent;
+      }
+      if (path === `${BASE}/perfil` && method === 'GET') {
+        return profile;
+      }
+      if (path === `${BASE}/perfil` && method === 'PATCH') {
+        return {
+          ...profile,
+          academic_unit: '',
+        };
+      }
+      throw new Error(`Unexpected call ${method} ${path}`);
+    });
+
+    renderAt('/espacio-personal/perfil');
+    const academicUnit = await screen.findByTestId('profile-academic-unit');
+    expect(academicUnit).toHaveValue('secundaria');
+    await user.clear(academicUnit);
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    expect(await screen.findByText('Perfil actualizado correctamente')).toBeInTheDocument();
+    const patchCall = vi.mocked(apiRequest).mock.calls.find(
+      ([path, options]) => path === `${BASE}/perfil` && options?.method === 'PATCH',
+    );
+    expect(patchCall).toBeTruthy();
+    expect(JSON.parse(String(patchCall?.[1]?.body)).academic_unit).toBe('');
+    expect(screen.getByTestId('profile-academic-unit')).toHaveValue('');
   });
 
   it('test_ui_req_05_profile_conflict_error', async () => {
@@ -168,7 +205,7 @@ describe('profile, preferences and space flows', () => {
     expect(screen.getByTestId('perfil-mensaje')).toBeInTheDocument();
   });
 
-  it('test_ui_req_06_preferences_theme_flow', async () => {
+  it('test_ui_req_06_preferences_theme_toggle_flow', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
       const method = (options?.method || 'GET').toUpperCase();
@@ -256,7 +293,7 @@ describe('profile, preferences and space flows', () => {
     expect(screen.getByTestId('pref-guardar')).toBeInTheDocument();
   });
 
-  it('test_ui_req_07_space_view_flow', async () => {
+  it('test_ui_req_07_space_isolation_flow', async () => {
     vi.mocked(apiRequest).mockImplementation(async (path: string) => {
       if (path === `${BASE}/auth/sesion`) {
         return sessionStudent;

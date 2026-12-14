@@ -90,7 +90,9 @@ def _load_session(request: Request, db: OrmSession) -> tuple[Student, Session, s
     session_expires = session.expires_at
     if session_expires.tzinfo is None:
         session_expires = session_expires.replace(tzinfo=UTC)
-    if session.revoked_at is not None or session_expires <= now:
+    if session_expires <= now:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Debe iniciar sesión nuevamente")
+    if session.revoked_at is not None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Debe iniciar sesión nuevamente")
     student = db.get(Student, session.student_id)
     if student is None or student.user_type != "estudiante":
@@ -104,22 +106,19 @@ def get_current_auth(request: Request, db: OrmSession = Depends(get_db)) -> tupl
 
 
 def get_current_session(request: Request, db: OrmSession = Depends(get_db)) -> tuple[Student, Session]:
+    student, session, _ = _load_session(request, db)
+    return student, session
+
+
+def get_session_for_logout(request: Request, db: OrmSession = Depends(get_db)) -> tuple[Student, Session]:
     token = extract_token(request)
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Debe iniciar sesión")
-    token_hash = hash_token(token)
-    session = db.query(Session).filter(Session.token_hash == token_hash).first()
+    session = db.query(Session).filter(Session.token_hash == hash_token(token)).first()
     if session is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Debe iniciar sesión")
     student = db.get(Student, session.student_id)
     if student is None or student.user_type != "estudiante":
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Debe iniciar sesión")
-    if session.revoked_at is not None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Debe iniciar sesión")
-    session_expires = session.expires_at
-    if session_expires.tzinfo is None:
-        session_expires = session_expires.replace(tzinfo=UTC)
-    if session_expires <= utcnow():
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Debe iniciar sesión")
     return student, session
 

@@ -101,7 +101,7 @@ describe('authentication flows', () => {
     await user.type(screen.getByLabelText('Correo electrónico'), 'estudiante1@example.com');
     await user.type(screen.getByLabelText('Nombre de usuario'), 'estudiante_uno');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
-    await user.selectOptions(screen.getByTestId('register-academic-unit'), 'secundaria');
+    await user.type(screen.getByTestId('register-academic-unit'), 'secundaria');
     await user.click(screen.getByRole('button', { name: 'Registrarse' }));
 
     expect(await screen.findByTestId('login-identifier')).toBeInTheDocument();
@@ -115,6 +115,60 @@ describe('authentication flows', () => {
       password: 'ClaveSegura123',
       academic_unit: 'secundaria',
     });
+  });
+
+  it('test_ui_req_01_register_form_free_text_academic_unit', async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
+      if (path === `${BASE}/auth/sesion`) {
+        return mockEmptySession();
+      }
+      if (path === `${BASE}/auth/register`) {
+        return profile;
+      }
+      throw new Error(`Unexpected call ${path} ${options?.method || 'GET'}`);
+    });
+
+    renderAt('/registro');
+    const academicUnit = screen.getByTestId('register-academic-unit');
+    expect(academicUnit.tagName).toBe('INPUT');
+
+    await user.type(screen.getByLabelText('Correo electrónico'), 'facultad@example.com');
+    await user.type(screen.getByLabelText('Nombre de usuario'), 'estudiante_facultad');
+    await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
+    await user.type(academicUnit, 'Facultad de Ingeniería');
+    await user.click(screen.getByRole('button', { name: 'Registrarse' }));
+
+    expect(await screen.findByTestId('login-identifier')).toBeInTheDocument();
+    const registerCall = vi.mocked(apiRequest).mock.calls.find(([path]) => path === `${BASE}/auth/register`);
+    expect(registerCall).toBeTruthy();
+    const body = JSON.parse(String(registerCall?.[1]?.body));
+    expect(body.academic_unit).toBe('Facultad de Ingeniería');
+  });
+
+  it('test_ui_req_01_register_blank_academic_unit_accepted', async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
+      if (path === `${BASE}/auth/sesion`) {
+        return mockEmptySession();
+      }
+      if (path === `${BASE}/auth/register`) {
+        return profile;
+      }
+      throw new Error(`Unexpected call ${path} ${options?.method || 'GET'}`);
+    });
+
+    renderAt('/registro');
+    await user.type(screen.getByLabelText('Correo electrónico'), 'sinunidad@example.com');
+    await user.type(screen.getByLabelText('Nombre de usuario'), 'estudiante_sin_unidad');
+    await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
+    await user.click(screen.getByRole('button', { name: 'Registrarse' }));
+
+    expect(await screen.findByTestId('login-identifier')).toBeInTheDocument();
+    const registerCall = vi.mocked(apiRequest).mock.calls.find(([path]) => path === `${BASE}/auth/register`);
+    expect(registerCall).toBeTruthy();
+    const body = JSON.parse(String(registerCall?.[1]?.body));
+    expect(body.academic_unit).toBe('');
   });
 
   it('test_ui_req_01_register_flow_duplicate_email_error', async () => {
@@ -183,7 +237,7 @@ describe('authentication flows', () => {
     expect(vi.mocked(apiRequest).mock.calls.some(([path]) => path === `${BASE}/auth/register`)).toBe(false);
   });
 
-  it('test_ui_req_02_login_flow_success', async () => {
+  it('test_ui_req_02_login_flow_redirects_to_space', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string) => {
       if (path === `${BASE}/auth/sesion`) {
@@ -202,7 +256,7 @@ describe('authentication flows', () => {
     });
 
     renderAt('/login');
-    await user.type(screen.getByLabelText('Correo electrónico o nombre de usuario'), 'estudiante1@example.com');
+    await user.type(screen.getByLabelText('Correo o nombre de usuario'), 'estudiante1@example.com');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
 
@@ -257,7 +311,7 @@ describe('authentication flows', () => {
     });
 
     renderAt('/login');
-    await user.type(screen.getByLabelText('Correo electrónico o nombre de usuario'), 'malo@example.com');
+    await user.type(screen.getByLabelText('Correo o nombre de usuario'), 'malo@example.com');
     await user.type(screen.getByLabelText('Contraseña'), 'Incorrecta123');
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
 
@@ -272,7 +326,7 @@ describe('authentication flows', () => {
     expect(await screen.findByText('El identificador y la contraseña son obligatorios')).toBeInTheDocument();
   });
 
-  it('test_ui_req_03_logout_flow_redirects_to_login', async () => {
+  it('test_ui_req_03_logout_flow_returns_to_login', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string) => {
       if (path === `${BASE}/auth/sesion`) {
@@ -311,7 +365,7 @@ describe('authentication flows', () => {
     expect(await screen.findByText('Debes iniciar sesión nuevamente')).toBeInTheDocument();
   });
 
-  it('test_ui_req_08_auth_context_identity_flow', async () => {
+  it('test_ui_req_08_session_identity_flow', async () => {
     const user = userEvent.setup();
     let authenticated = false;
     vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
@@ -340,7 +394,7 @@ describe('authentication flows', () => {
     });
 
     renderAt('/login');
-    await user.type(screen.getByLabelText('Correo electrónico o nombre de usuario'), 'estudiante1@example.com');
+    await user.type(screen.getByLabelText('Correo o nombre de usuario'), 'estudiante1@example.com');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
     expect(await screen.findByTestId('espacio-personal-titulo')).toBeInTheDocument();
