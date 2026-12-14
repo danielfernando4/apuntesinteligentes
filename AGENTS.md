@@ -13,7 +13,7 @@
 - Autoevaluación con IA: ['3d68a167-0e8c-47b4-a195-b9c1d05b91a2', '2e488173-0547-4568-aa9e-2210b23c9997', 'dc071f19-6b09-461a-9903-5aa478c9d391']
 
 ## Alcance por generación
-Cada run implementa UNA área funcional (spec) (ver specs/9bd46a14-40a2-41ef-9c65-2f1dab3aa1fd/requirements.md) dentro de src/,
+Cada run implementa UNA área funcional (spec) (ver specs/2e488173-0547-4568-aa9e-2210b23c9997/requirements.md) dentro de src/,
 consumiendo directamente los modelos de sus áreas upstream en 'src/backend/backend/<upstream_slug>/models.py'. No modificar módulos ajenos.
 - Arquitectura Canónica: Backend en src/backend/backend/<nombre_modulo>/ (se importa como `backend.<nombre_modulo>`).
 - Frontend en src/frontend/src/views/<nombre_modulo>/ y registro en App.tsx.

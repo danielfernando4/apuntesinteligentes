@@ -13,6 +13,9 @@ from backend.acceso_y_espacio_personal_del_estudiante.routes_auth import (
     router as auth_root_router,
 )
 from backend.acceso_y_espacio_personal_del_estudiante.routes_auth import setup_router
+from backend.apuntes_creaci_n_edici_n_y_consulta.routes import (
+    router as apuntes_creaci_n_edici_n_y_consulta_router,
+)
 from backend.estructura_acad_mica_materias_y_subdivisiones.routes import (
     router as estructura_acad_mica_materias_y_subdivisiones_router,
 )
@@ -177,4 +180,10 @@ app.include_router(
     estructura_acad_mica_materias_y_subdivisiones_router,
     prefix="/api/estructura_acad_mica_materias_y_subdivisiones",
     tags=["Estructura Académica: Materias y Subdivisiones"],
+)
+
+app.include_router(
+    apuntes_creaci_n_edici_n_y_consulta_router,
+    prefix="/api/apuntes_creaci_n_edici_n_y_consulta",
+    tags=["Apuntes: Creación, Edición y Consulta"],
 )

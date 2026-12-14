@@ -9,6 +9,14 @@ import ProfilePage from './views/acceso_y_espacio_personal_del_estudiante/Profil
 import PreferencesPage from './views/acceso_y_espacio_personal_del_estudiante/PreferencesPage';
 import EstructuraAcademicaStructurePage from './views/estructura_acad_mica_materias_y_subdivisiones/StructurePage';
 import EstructuraAcademicaSubjectDetailPage from './views/estructura_acad_mica_materias_y_subdivisiones/SubjectDetailPage';
+import ApuntesNotesListPage from './views/apuntes_creaci_n_edici_n_y_consulta/NotesListPage';
+import ApuntesNoteFormPage from './views/apuntes_creaci_n_edici_n_y_consulta/NoteFormPage';
+import ApuntesNoteDetailPage from './views/apuntes_creaci_n_edici_n_y_consulta/NoteDetailPage';
+import ApuntesSearchPage from './views/apuntes_creaci_n_edici_n_y_consulta/SearchPage';
+import {
+  SubjectNotesPage as ApuntesSubjectNotesPage,
+  SubdivisionNotesPage as ApuntesSubdivisionNotesPage,
+} from './views/apuntes_creaci_n_edici_n_y_consulta/HierarchyNotesPage';
 
 function LoadingScreen() {
   return (
@@ -58,6 +66,25 @@ export function AppRoutes() {
             <Route
               path="/espacio-personal/estructura-academica/materias/:materiaId"
               element={<EstructuraAcademicaSubjectDetailPage />}
+            />
+            <Route path="/espacio-personal/apuntes" element={<ApuntesNotesListPage />} />
+            <Route path="/espacio-personal/apuntes/nuevo" element={<ApuntesNoteFormPage />} />
+            <Route path="/espacio-personal/apuntes/buscar" element={<ApuntesSearchPage />} />
+            <Route
+              path="/espacio-personal/apuntes/materia/:materiaId"
+              element={<ApuntesSubjectNotesPage />}
+            />
+            <Route
+              path="/espacio-personal/apuntes/subdivision/:subdivisionId"
+              element={<ApuntesSubdivisionNotesPage />}
+            />
+            <Route
+              path="/espacio-personal/apuntes/:apunteId/editar"
+              element={<ApuntesNoteFormPage />}
+            />
+            <Route
+              path="/espacio-personal/apuntes/:apunteId"
+              element={<ApuntesNoteDetailPage />}
             />
           </Route>
         </Route>

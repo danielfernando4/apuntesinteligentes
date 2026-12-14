@@ -71,7 +71,7 @@ export default function AppLayout() {
   };
 
   return (
-    <div data-theme={theme} className={`min-h-screen ${dark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
+    <div data-theme={theme} data-testid="app-shell" className={`min-h-screen ${dark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
       <header
         className={`sticky top-0 z-10 border-b backdrop-blur ${
           dark ? 'border-slate-800 bg-slate-900/90' : 'border-slate-200 bg-white/90'
@@ -104,6 +104,10 @@ export default function AppLayout() {
             <NavLink to="/espacio-personal/estructura-academica" className={navLinkClass}>
               <FolderTree className="h-4 w-4" aria-hidden="true" />
               Estructura Académica
+            </NavLink>
+            <NavLink to="/espacio-personal/apuntes" className={navLinkClass}>
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              Apuntes
             </NavLink>
           </nav>
 

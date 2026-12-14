@@ -92,7 +92,7 @@ export default function LoginPage() {
             ) : null}
           </div>
 
-          <form noValidate onSubmit={handleSubmit} className="space-y-5">
+          <form noValidate data-testid="login-form" onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label htmlFor="login-identifier" className="block text-sm font-medium text-slate-700 mb-1">
                 Correo o nombre de usuario
