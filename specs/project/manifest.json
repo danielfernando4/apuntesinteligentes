@@ -1,0 +1,61 @@
+{
+  "specs": [
+    {
+      "id": "dc071f19-6b09-461a-9903-5aa478c9d391",
+      "name": "Acceso y Espacio Personal del Estudiante",
+      "position": 0,
+      "dependencies": [],
+      "implemented": true
+    },
+    {
+      "id": "9bd46a14-40a2-41ef-9c65-2f1dab3aa1fd",
+      "name": "Estructura Académica: Materias y Subdivisiones",
+      "position": 1,
+      "dependencies": [
+        "dc071f19-6b09-461a-9903-5aa478c9d391"
+      ],
+      "implemented": false
+    },
+    {
+      "id": "2e488173-0547-4568-aa9e-2210b23c9997",
+      "name": "Apuntes: Creación, Edición y Consulta",
+      "position": 2,
+      "dependencies": [
+        "9bd46a14-40a2-41ef-9c65-2f1dab3aa1fd",
+        "dc071f19-6b09-461a-9903-5aa478c9d391"
+      ],
+      "implemented": false
+    },
+    {
+      "id": "3d68a167-0e8c-47b4-a195-b9c1d05b91a2",
+      "name": "Configuración de IA: API Key de DeepSeek y Selección de Modelo",
+      "position": 3,
+      "dependencies": [
+        "dc071f19-6b09-461a-9903-5aa478c9d391"
+      ],
+      "implemented": false
+    },
+    {
+      "id": "db3b89ef-9863-4ccf-9237-4281ad33068f",
+      "name": "Resúmenes y Mejora de Apuntes con IA",
+      "position": 4,
+      "dependencies": [
+        "3d68a167-0e8c-47b4-a195-b9c1d05b91a2",
+        "dc071f19-6b09-461a-9903-5aa478c9d391",
+        "2e488173-0547-4568-aa9e-2210b23c9997"
+      ],
+      "implemented": false
+    },
+    {
+      "id": "67db8aab-1f87-4a7f-a269-81007b5792c1",
+      "name": "Autoevaluación con IA",
+      "position": 5,
+      "dependencies": [
+        "3d68a167-0e8c-47b4-a195-b9c1d05b91a2",
+        "dc071f19-6b09-461a-9903-5aa478c9d391",
+        "2e488173-0547-4568-aa9e-2210b23c9997"
+      ],
+      "implemented": false
+    }
+  ]
+}
