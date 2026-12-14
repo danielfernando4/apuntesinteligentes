@@ -87,7 +87,7 @@ export default function LoginPage() {
                 ) : (
                   <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
                 )}
-                <span>{message}</span>
+                <span data-testid="auth-required-message">{message}</span>
               </span>
             ) : null}
           </div>

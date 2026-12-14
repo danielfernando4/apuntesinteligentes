@@ -61,7 +61,7 @@ export default function SpacePage() {
     : 0;
 
   return (
-    <section>
+    <section data-testid="space-shell">
       <div data-testid="space-header" className="mb-6">
         <h1 data-testid="espacio-personal-titulo" className="text-2xl font-bold text-slate-900">
           Mi espacio personal

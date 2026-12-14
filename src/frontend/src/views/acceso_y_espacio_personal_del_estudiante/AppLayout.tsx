@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, GraduationCap, Home, LogOut, Settings, UserRound } from 'lucide-react';
+import { BookOpen, FolderTree, GraduationCap, Home, LogOut, Settings, UserRound } from 'lucide-react';
 import { apiRequest } from '@/api/client';
 import { useAuth } from './AuthContext';
 import { errorMessage, MODULE_API, Preferences } from './types';
@@ -100,6 +100,10 @@ export default function AppLayout() {
             <NavLink to="/espacio-personal/preferencias" className={navLinkClass}>
               <Settings className="h-4 w-4" aria-hidden="true" />
               Preferencias
+            </NavLink>
+            <NavLink to="/espacio-personal/estructura-academica" className={navLinkClass}>
+              <FolderTree className="h-4 w-4" aria-hidden="true" />
+              Estructura Académica
             </NavLink>
           </nav>
 

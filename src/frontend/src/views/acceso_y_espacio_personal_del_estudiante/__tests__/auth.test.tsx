@@ -102,9 +102,9 @@ describe('authentication flows', () => {
     await user.type(screen.getByLabelText('Nombre de usuario'), 'estudiante_uno');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
     await user.type(screen.getByTestId('register-academic-unit'), 'secundaria');
-    await user.click(screen.getByRole('button', { name: 'Registrarse' }));
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
 
-    expect(await screen.findByTestId('login-identifier')).toBeInTheDocument();
+    expect(await screen.findByTestId('espacio-personal-titulo')).toBeInTheDocument();
     const registerCall = vi.mocked(apiRequest).mock.calls.find(([path]) => path === `${BASE}/auth/register`);
     expect(registerCall).toBeTruthy();
     expect(registerCall?.[1]?.method).toBe('POST');
@@ -137,7 +137,7 @@ describe('authentication flows', () => {
     await user.type(screen.getByLabelText('Nombre de usuario'), 'estudiante_facultad');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
     await user.type(academicUnit, 'Facultad de Ingeniería');
-    await user.click(screen.getByRole('button', { name: 'Registrarse' }));
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
 
     expect(await screen.findByTestId('login-identifier')).toBeInTheDocument();
     const registerCall = vi.mocked(apiRequest).mock.calls.find(([path]) => path === `${BASE}/auth/register`);
@@ -162,7 +162,7 @@ describe('authentication flows', () => {
     await user.type(screen.getByLabelText('Correo electrónico'), 'sinunidad@example.com');
     await user.type(screen.getByLabelText('Nombre de usuario'), 'estudiante_sin_unidad');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
-    await user.click(screen.getByRole('button', { name: 'Registrarse' }));
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
 
     expect(await screen.findByTestId('login-identifier')).toBeInTheDocument();
     const registerCall = vi.mocked(apiRequest).mock.calls.find(([path]) => path === `${BASE}/auth/register`);
@@ -187,7 +187,7 @@ describe('authentication flows', () => {
     await user.type(screen.getByLabelText('Correo electrónico'), 'duplicado@example.com');
     await user.type(screen.getByLabelText('Nombre de usuario'), 'usuario_duplicado');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
-    await user.click(screen.getByRole('button', { name: 'Registrarse' }));
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
 
     expect(await screen.findByText('El correo ya está en uso')).toBeInTheDocument();
   });
@@ -208,7 +208,7 @@ describe('authentication flows', () => {
     await user.type(screen.getByLabelText('Correo electrónico'), 'nuevo@example.com');
     await user.type(screen.getByLabelText('Nombre de usuario'), 'estudiante_uno');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
-    await user.click(screen.getByRole('button', { name: 'Registrarse' }));
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
 
     expect(await screen.findByText('El nombre de usuario ya está en uso')).toBeInTheDocument();
   });
@@ -220,7 +220,7 @@ describe('authentication flows', () => {
     await user.type(screen.getByLabelText('Correo electrónico'), 'correo-malo');
     await user.type(screen.getByLabelText('Nombre de usuario'), 'ab');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
-    await user.click(screen.getByRole('button', { name: 'Registrarse' }));
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
     expect(await screen.findByTestId('register-error')).toHaveTextContent('El correo no es válido');
     expect(vi.mocked(apiRequest).mock.calls.some(([path]) => path === `${BASE}/auth/register`)).toBe(false);
   });
@@ -232,7 +232,7 @@ describe('authentication flows', () => {
     await user.type(screen.getByLabelText('Correo electrónico'), 'valido@example.com');
     await user.type(screen.getByLabelText('Nombre de usuario'), 'ab');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
-    await user.click(screen.getByRole('button', { name: 'Registrarse' }));
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
     expect(await screen.findByTestId('register-error')).toHaveTextContent('El nombre de usuario no es válido');
     expect(vi.mocked(apiRequest).mock.calls.some(([path]) => path === `${BASE}/auth/register`)).toBe(false);
   });

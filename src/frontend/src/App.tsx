@@ -7,6 +7,8 @@ import AppLayout from './views/acceso_y_espacio_personal_del_estudiante/AppLayou
 import SpacePage from './views/acceso_y_espacio_personal_del_estudiante/SpacePage';
 import ProfilePage from './views/acceso_y_espacio_personal_del_estudiante/ProfilePage';
 import PreferencesPage from './views/acceso_y_espacio_personal_del_estudiante/PreferencesPage';
+import EstructuraAcademicaStructurePage from './views/estructura_acad_mica_materias_y_subdivisiones/StructurePage';
+import EstructuraAcademicaSubjectDetailPage from './views/estructura_acad_mica_materias_y_subdivisiones/SubjectDetailPage';
 
 function LoadingScreen() {
   return (
@@ -49,6 +51,14 @@ export function AppRoutes() {
             <Route path="/espacio-personal" element={<SpacePage />} />
             <Route path="/espacio-personal/perfil" element={<ProfilePage />} />
             <Route path="/espacio-personal/preferencias" element={<PreferencesPage />} />
+            <Route
+              path="/espacio-personal/estructura-academica"
+              element={<EstructuraAcademicaStructurePage />}
+            />
+            <Route
+              path="/espacio-personal/estructura-academica/materias/:materiaId"
+              element={<EstructuraAcademicaSubjectDetailPage />}
+            />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

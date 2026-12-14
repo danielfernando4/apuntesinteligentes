@@ -9,7 +9,7 @@ const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,30}$/;
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const { register } = useAuth();
+  const { register, login } = useAuth();
 
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
@@ -49,10 +49,15 @@ export default function RegisterPage() {
     setMessage('');
     try {
       await register(trimmedEmail, trimmedUsername, password, trimmedUnit, fullName);
-      navigate('/login', {
-        replace: true,
-        state: { message: 'Cuenta creada correctamente. Inicia sesión para continuar.' },
-      });
+      try {
+        await login(trimmedEmail, password);
+        navigate('/espacio-personal', { replace: true });
+      } catch {
+        navigate('/login', {
+          replace: true,
+          state: { message: 'Cuenta creada correctamente. Inicia sesión para continuar.' },
+        });
+      }
     } catch (error) {
       const status = statusOf(error);
       const parsedFieldErrors = extractFieldErrors(error);
@@ -216,7 +221,7 @@ export default function RegisterPage() {
               disabled={submitting}
               className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting ? 'Creando cuenta...' : 'Registrarse'}
+              {submitting ? 'Creando cuenta...' : 'Crear cuenta'}
             </button>
           </form>
 
