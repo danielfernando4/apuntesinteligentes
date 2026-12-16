@@ -12,6 +12,7 @@ Establecer la identidad del estudiante mediante registro con correo electrónico
 ## 4. Alcance
 ### Incluye
 - Registro de estudiante con correo electrónico, nombre de usuario único, contraseña y unidad académica, creando una cuenta personal.
+- Validaciones del registro: el correo electrónico debe cumplir un formato válido y ser único en el sistema; la contraseña debe satisfacer la política mínima de seguridad definida por el proyecto; el nombre de usuario debe ser único y ajustarse al formato permitido; la unidad académica es obligatoria.
 - Inicio de sesión con correo o nombre de usuario y contraseña para acceder al espacio privado.
 - Cierre de sesión seguro desde cualquier dispositivo.
 - Gestión del perfil del estudiante: consulta y actualización de sus datos personales básicos.

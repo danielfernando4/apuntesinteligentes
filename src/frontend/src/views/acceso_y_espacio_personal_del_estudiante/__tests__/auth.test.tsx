@@ -71,7 +71,7 @@ beforeEach(() => {
 });
 
 describe('authentication flows', () => {
-  it('test_ui_req_01_register_flow_success', async () => {
+  it('test_ui_req_01_register_flow', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
       if (path === `${BASE}/auth/sesion`) {
@@ -148,14 +148,14 @@ describe('authentication flows', () => {
 
   it('test_ui_req_01_register_blank_academic_unit_accepted', async () => {
     const user = userEvent.setup();
-    vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
+    vi.mocked(apiRequest).mockImplementation(async (path: string) => {
       if (path === `${BASE}/auth/sesion`) {
         return mockEmptySession();
       }
       if (path === `${BASE}/auth/register`) {
         return profile;
       }
-      throw new Error(`Unexpected call ${path} ${options?.method || 'GET'}`);
+      throw new Error(`Unexpected call ${path}`);
     });
 
     renderAt('/registro');
@@ -187,6 +187,7 @@ describe('authentication flows', () => {
     await user.type(screen.getByLabelText('Correo electrónico'), 'duplicado@example.com');
     await user.type(screen.getByLabelText('Nombre de usuario'), 'usuario_duplicado');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
+    await user.type(screen.getByTestId('register-academic-unit'), 'secundaria');
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
 
     expect(await screen.findByText('El correo ya está en uso')).toBeInTheDocument();
@@ -208,6 +209,7 @@ describe('authentication flows', () => {
     await user.type(screen.getByLabelText('Correo electrónico'), 'nuevo@example.com');
     await user.type(screen.getByLabelText('Nombre de usuario'), 'estudiante_uno');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
+    await user.type(screen.getByTestId('register-academic-unit'), 'secundaria');
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
 
     expect(await screen.findByText('El nombre de usuario ya está en uso')).toBeInTheDocument();
@@ -220,6 +222,7 @@ describe('authentication flows', () => {
     await user.type(screen.getByLabelText('Correo electrónico'), 'correo-malo');
     await user.type(screen.getByLabelText('Nombre de usuario'), 'ab');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
+    await user.type(screen.getByTestId('register-academic-unit'), 'secundaria');
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
     expect(await screen.findByTestId('register-error')).toHaveTextContent('El correo no es válido');
     expect(vi.mocked(apiRequest).mock.calls.some(([path]) => path === `${BASE}/auth/register`)).toBe(false);
@@ -232,12 +235,13 @@ describe('authentication flows', () => {
     await user.type(screen.getByLabelText('Correo electrónico'), 'valido@example.com');
     await user.type(screen.getByLabelText('Nombre de usuario'), 'ab');
     await user.type(screen.getByLabelText('Contraseña'), 'ClaveSegura123');
+    await user.type(screen.getByTestId('register-academic-unit'), 'secundaria');
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
     expect(await screen.findByTestId('register-error')).toHaveTextContent('El nombre de usuario no es válido');
     expect(vi.mocked(apiRequest).mock.calls.some(([path]) => path === `${BASE}/auth/register`)).toBe(false);
   });
 
-  it('test_ui_req_02_login_flow_redirects_to_space', async () => {
+  it('test_ui_req_02_login_flow', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string) => {
       if (path === `${BASE}/auth/sesion`) {
@@ -326,7 +330,7 @@ describe('authentication flows', () => {
     expect(await screen.findByText('El identificador y la contraseña son obligatorios')).toBeInTheDocument();
   });
 
-  it('test_ui_req_03_logout_flow_returns_to_login', async () => {
+  it('test_ui_req_03_logout_flow', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string) => {
       if (path === `${BASE}/auth/sesion`) {

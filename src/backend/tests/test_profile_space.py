@@ -42,7 +42,7 @@ def _register(
     return response.json()
 
 
-def test_req_04_ac1_positive_get_own_profile(client, register_student):
+def test_req_04_ac1_profile_positive(client, register_student):
     student = register_student(
         "perfil@example.com",
         full_name="Ana García",
@@ -65,13 +65,13 @@ def test_req_04_ac1_positive_get_own_profile(client, register_student):
     assert alias.json()["username"] == "perfil_user"
 
 
-def test_req_04_ac2_negative_profile_without_session_401(client):
+def test_req_04_ac2_profile_without_session_401(client):
     response = client.get(f"{API}/profile")
     assert response.status_code == 401
     assert response.json()["detail"] == "Debe autenticarse"
 
 
-def test_req_04_ac3_negative_profile_other_student_403(client, register_student):
+def test_req_04_ac3_profile_isolation_403(client, register_student):
     _register(client, "uno@example.com")
     other = _register(client, "otro@example.com")
     login_client(client, "uno@example.com")
@@ -216,13 +216,13 @@ def test_req_05_ac7_empty_academic_unit_accepted(client, register_student):
     assert client.get(f"{API}/perfil").json()["academic_unit"] == ""
 
 
-def test_req_05_ac8_unauthenticated_update_rejected(client):
+def test_req_05_ac8_update_without_session_unauthorized(client):
     response = client.patch(f"{API}/perfil", json={"full_name": "Sin Sesión"})
     assert response.status_code == 401
     assert response.json()["detail"]
 
 
-def test_req_05_ac9_cannot_update_other_profile(client, register_student):
+def test_req_05_ac9_update_foreign_profile_forbidden(client, register_student):
     _register(client, "propia@example.com")
     other = _register(client, "ajena@example.com", full_name="Otro", username="ajena_user")
     login_client(client, "propia@example.com")
@@ -305,12 +305,12 @@ def test_req_06_ac4_invalid_language_or_format_rejected(client, register_student
     }
 
 
-def test_req_06_ac5_unauthenticated_preferences_rejected(client):
+def test_req_06_ac5_preferences_without_session_unauthorized(client):
     assert client.get(f"{API}/preferencias").status_code == 401
     assert client.patch(f"{API}/preferencias", json={"theme": "oscuro"}).status_code == 401
 
 
-def test_req_06_ac6_preferences_isolated_per_student(client, register_student):
+def test_req_06_ac6_preferences_isolated_between_students(client, register_student):
     _register(client, "aislado1@example.com")
     _register(client, "aislado2@example.com")
     with TestClient(app) as first:
@@ -368,7 +368,7 @@ def test_req_07_ac1_space_returns_own_data(client, register_student):
     assert data["counts"] == {"materias": 0, "subdivisiones": 0, "apuntes": 0}
 
 
-def test_req_07_ac2_cross_student_access_forbidden(client, register_student):
+def test_req_07_ac2_foreign_space_access_forbidden(client, register_student):
     _register(client, "propio@example.com")
     other = _register(client, "ajeno@example.com")
     login_client(client, "propio@example.com")
@@ -387,7 +387,7 @@ def test_req_07_ac2_foreign_id_returns_403_before_404(client, register_student):
     assert foreign.json()["detail"] == unknown.json()["detail"]
 
 
-def test_req_07_ac3_unauthenticated_space_rejected(client):
+def test_req_07_ac3_space_without_session_unauthorized(client):
     response = client.get(f"{API}/espacio")
     assert response.status_code == 401
     assert response.json()["detail"]

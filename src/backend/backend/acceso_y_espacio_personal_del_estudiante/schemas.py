@@ -67,8 +67,6 @@ class RegisterRequest(BaseModel):
             raise ValueError("La contraseña es obligatoria")
         if isinstance(value, str) and value.strip() == "":
             raise ValueError("La contraseña es obligatoria")
-        if isinstance(value, str) and len(value) < 8:
-            raise ValueError("La contraseña debe tener al menos 8 caracteres")
         return value
 
     @field_validator("full_name", mode="before")

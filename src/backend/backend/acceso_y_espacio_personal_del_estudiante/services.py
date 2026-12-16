@@ -225,9 +225,7 @@ def update_profile(
     db: OrmSession, student: Student, payload: schemas.ProfileUpdateRequest
 ) -> Student:
     fields_set = payload.model_fields_set - {"student_id"}
-    if "email" in fields_set:
-        if payload.email is None or not str(payload.email).strip():
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="El correo no es válido")
+    if "email" in fields_set and payload.email is not None and str(payload.email).strip():
         try:
             validated_email = validate_email(str(payload.email).strip(), check_deliverability=False)
         except EmailNotValidError:
@@ -263,15 +261,28 @@ def update_profile(
     if "full_name" in fields_set:
         student.full_name = (payload.full_name or "").strip()
     student.updated_at = datetime.now(UTC)
+    attempted_email = student.email
+    attempted_username = student.username
+    student_id = student.id
     try:
         db.commit()
     except IntegrityError:
         db.rollback()
         detail = "El correo ya está en uso"
         if "username" in fields_set and (
-            db.query(Student).filter(Student.username == student.username).first() is not None
+            db.query(Student)
+            .filter(Student.username == attempted_username, Student.id != student_id)
+            .first()
+            is not None
         ):
             detail = "El nombre de usuario ya está en uso"
+        elif "email" in fields_set and (
+            db.query(Student)
+            .filter(Student.email == attempted_email, Student.id != student_id)
+            .first()
+            is not None
+        ):
+            detail = "El correo ya está en uso"
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail) from None
     log_audit(db, student.id, "profile_update", {"fields": sorted(fields_set)})
     db.commit()

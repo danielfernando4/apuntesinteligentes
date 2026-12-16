@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session as OrmSession
 
 from backend.acceso_y_espacio_personal_del_estudiante import schemas, services
@@ -103,6 +103,11 @@ def setup_seed_account(
     payload: schemas.SetupRequest,
     db: OrmSession = Depends(get_db),
 ):
+    if db.query(Student).first() is not None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="La configuración inicial ya fue completada",
+        )
     student = services.ensure_setup_student(
         db,
         str(payload.email),

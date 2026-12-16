@@ -67,7 +67,7 @@ beforeEach(() => {
 });
 
 describe('profile, preferences and space flows', () => {
-  it('test_ui_req_04_profile_page_shows_own_data', async () => {
+  it('test_ui_req_04_profile_flow', async () => {
     vi.mocked(apiRequest).mockImplementation(async (path: string) => {
       if (path === `${BASE}/auth/sesion`) {
         return sessionStudent;
@@ -100,7 +100,7 @@ describe('profile, preferences and space flows', () => {
     expect(await screen.findByText('Debes iniciar sesión nuevamente')).toBeInTheDocument();
   });
 
-  it('test_ui_req_05_profile_form_update_flow', async () => {
+  it('test_ui_req_05_profile_update_flow', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
       const method = (options?.method || 'GET').toUpperCase();
@@ -205,7 +205,7 @@ describe('profile, preferences and space flows', () => {
     expect(screen.getByTestId('perfil-mensaje')).toBeInTheDocument();
   });
 
-  it('test_ui_req_06_preferences_theme_toggle_flow', async () => {
+  it('test_ui_req_06_preferences_theme_flow', async () => {
     const user = userEvent.setup();
     vi.mocked(apiRequest).mockImplementation(async (path: string, options?: RequestInit) => {
       const method = (options?.method || 'GET').toUpperCase();
